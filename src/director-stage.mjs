@@ -120,12 +120,13 @@ export async function createDirectorStage({job,renderer,scene,loader,readModel})
   const data=sample(index,w,h,cameraOverride);
   if(annotated){ctx.clearRect(0,0,w,h);annotate(ctx,data,w,h);}
  }
- function capture(index,w,h){
+ function capture(index,w,h,onNotes){
   if(disposed)throw Error('Director stage is closed.');
   resize(w,h,false);
   const blend=directorPolicy.directorBlend(job,index);
   if(blend)return blendFrame(index,w,h,blend);
   const data=sample(index,w,h);
+  onNotes?.(data.active);
   if(!annotated)return renderer.domElement;
   if(!board||board.width!==w||board.height!==h)board=frameCanvas(w,h);
   return composite(board,data,w,h);

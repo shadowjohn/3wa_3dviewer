@@ -151,13 +151,15 @@ async function renderDirector(cfg){
   });
   return;
  }
+ let surfaceVisible;
+ const checkSurface=notes=>{surfaceVisible=notes.length>0;};
  try{
   for(let i=0;i<job.frameCount;i++){
-   const frame=stage.capture(i,job.width,job.height);
+   const frame=stage.capture(i,job.width,job.height,i===cfg.probeFrame?checkSurface:undefined);
    await window.viewer.turntableFrame(i,frame.toDataURL('image/png'));
   }
  }finally{stage.dispose();}
- await window.viewer.captureFinish({ok:true});
+ await window.viewer.captureFinish({ok:true,...(surfaceVisible!==undefined&&{surfaceVisible})});
 }
 async function renderTurntable(cfg){
  const job=cfg.turntable;turntableRender=true;renderer.setAnimationLoop(null);

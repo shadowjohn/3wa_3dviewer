@@ -93,6 +93,7 @@ OBJ/STL/PLY 單檔上限256MB、DAE32MB；數量/列表/XML深度另有限制，
 - `record_model_turntable` 錄製水平或垂直一圈，支援單一 GLB、左右同尺度比較、MP4 與循環 GIF。例：`{"modelPath":"D:/models/example.glb","axis":"horizontal","seconds":5,"format":"mp4"}`。
 - `record_director_scene` 接受 `{"scenePath":"D:/models/demo.scene.json"}`，把同場景最多四個本機 GLB、獨立動作、定時註記、燈光陰影與鏡頭剪接輸出成 30 fps MP4。參見 [場景導演腳本](docs/DIRECTOR.md)。
 - `record_model_camera_path` 依相機位置、注視點和視野等關鍵影格，輸出單一 GLB 的 MP4；可加入部位註記及定時字幕，不改模型，無碰撞約束。
+- `record_model_camera_preset` 用 GLB 路徑和用途輸出全物件、正側後、指定特寫或同尺度並排 MP4。參見 [擺拍寶預設](docs/mcp-capture.md#擺拍寶運鏡預設mcp)。
 - `list_approved_e8_presets` 列出核准圖台；`capture_public_e8_demo` 依 ID 擷取。例如 `{"preset":"icc","seconds":10,"snapshots":3,"motion":"ride"}`。僅支援核准的 ICC 與地下坡道預設，不接受任意網址、腳本或登入，也不包含特製航拍路徑。
 
 影片及 GIF 需要已有可從 PATH 執行的 FFmpeg，MP4 需 libx264。本工具不內附 FFmpeg 命令列程式；一般檢視與 PNG 不需要。詳見 [MCP 文件](docs/mcp-capture.md) 與 [變更紀錄](https://github.com/shadowjohn/3wa_3dviewer/blob/main/CHANGELOG.md)。

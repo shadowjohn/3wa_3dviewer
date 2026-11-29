@@ -2,7 +2,7 @@
 const {app,BrowserWindow,ipcMain,session,nativeImage}=require('electron');
 const fs=require('node:fs/promises'),path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const {validateGlb,vrmInfo}=require('./core.cjs'),{validateRequest}=require('./capture-policy.cjs');
-const jobPath=process.argv[2];let referencesData=[],win,job,turntable,director,preview,modelPaths,index=0,referenceData,referenceInfo,modelHash,files=[];
+const jobPath=process.argv[2];let referencesData=[],win,job,turntable,director,preview,probeFrame,modelPaths,index=0,referenceData,referenceInfo,modelHash,files=[];
 app.setPath('userData',path.join(path.dirname(jobPath),'cache'));
 async function fail(error){try{await fs.writeFile(path.join(path.dirname(jobPath),'result.json'),JSON.stringify({ok:false,error:String(error.message||error).slice(0,2000)}));}finally{app.exit(1);}}
 app.whenReady().then(async()=>{try{
@@ -10,6 +10,10 @@ app.whenReady().then(async()=>{try{
  if(raw.director){
   const d=await require('./director-job.cjs').readScene(raw.director.scenePath,raw.director.roots);
   modelPaths=d.models;director=d.plan;job=director;preview=raw.director.preview===true;
+  probeFrame=raw.director.probeFrame;
+  if(probeFrame!==undefined&&(preview||!Number.isInteger(probeFrame)||probeFrame<0||probeFrame>=job.frameCount||job.notes.length!==1)){
+   throw Error('Invalid Director detail probe.');
+  }
  }else if(raw.turntable){
   const {modelPaths:inputs,roots,settings}=raw.turntable;
   if(!Array.isArray(inputs)||inputs.length<1||inputs.length>2)throw Error('Invalid turntable input');
@@ -23,7 +27,7 @@ app.whenReady().then(async()=>{try{
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
  const handle=(name,fn)=>ipcMain.handle(name,(e,...args)=>{if(e.sender!==win.webContents||e.senderFrame.url!==pathToFileURL(html).href)throw Error('Unauthorized');return fn(...args);});
  if(turntable||director){
-  handle('config',()=>({turntable,director,preview,secondModel:modelPaths.length===2,version:'MCP-0.3'}));
+  handle('config',()=>({turntable,director,preview,probeFrame,secondModel:modelPaths.length===2,version:'MCP-0.3'}));
   async function readModel(i){const file=modelPaths[i];if(!file)return null;const b=await fs.readFile(file),json=validateGlb(b);return {name:path.basename(file),size:b.length,kind:'glb',avatar:vrmInfo(json),data:new Uint8Array(b),extensions:json.extensionsUsed||[]};}
   handle('initial',()=>readModel(0));handle('turntable-second',()=>readModel(1));
   if(director){handle('director-model',i=>{if(!Number.isInteger(i)||i<0||i>=modelPaths.length)throw Error('Invalid scene model index');return readModel(i);});if(preview)win.on('closed',()=>app.exit(0));}
@@ -40,7 +44,9 @@ app.whenReady().then(async()=>{try{
   handle('capture-finish',async report=>{
    if(!report?.ok)return fail(Error(report?.error||'Render failed'));
    if(writing||index!==job.frameCount)throw Error('Incomplete turntable capture');
-   await fs.writeFile(path.join(path.dirname(jobPath),'result.json'),JSON.stringify({ok:true,frameCount:index}));app.exit(0);
+   if(probeFrame!==undefined&&typeof report.surfaceVisible!=='boolean')throw Error('Missing Director detail probe result.');
+   const result={ok:true,frameCount:index,...(probeFrame!==undefined&&{surfaceVisible:report.surfaceVisible})};
+   await fs.writeFile(path.join(path.dirname(jobPath),'result.json'),JSON.stringify(result));app.exit(0);
   });
   win.webContents.on('render-process-gone',(_e,d)=>fail(Error('Renderer stopped: '+d.reason)));await win.loadFile(html);return;
  }

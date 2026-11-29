@@ -145,6 +145,52 @@ camera position is rejected.
 }
 ```
 
+## 擺拍寶運鏡預設（MCP）
+
+`record_model_camera_preset` 接受允許根目錄內的本機 GLB 與 `purpose`，輸出無聲 H.264 MP4。預設鏡位由模型靜態包圍盒及明示方向計算。相同輸入產生相同時間點、位置、注視點和 FOV。
+
+| `purpose` | 出片方式 | 選填或需要的資訊 |
+| --- | --- | --- |
+| `overview-orbit` | 3.6 秒，全物件建立輪廓後緩起緩停移鏡 | `forwardAxis` 選填。預設由 +Z 幾何方向取景 |
+| `front-side-back` | 3.6 秒，正、側、背各停 1.2 秒，硬切 | 填已確認的 `forwardAxis`（`+Z` 或 `-Z`）。缺前向時退回全景 |
+| `anchored-detail` | 全景後硬切至 2 秒特寫，全長 5.6 秒 | `detail.target` 是注視點，`detail.direction` 由目標指向相機，`detail.radius` 使用模型單位。座標以 GLB 根為準。缺少或無法套用時退回全景 |
+| `same-scale-before-after` | 3.9 秒，左原版、右新版，同時切換前側、側面、後側 | 填 `secondModelPath`、`forwardAxis` 與 `sharedCoordinates: true`，確認兩檔共享原點、單位、前向和可比的靜態姿態 |
+
+只給模型與用途即可出全景。
+
+```json
+{"modelPath":"D:/models/prop.glb","purpose":"overview-orbit"}
+```
+
+已確認車頭朝 `-Z` 時可輸出正側後驗收影片。
+
+```json
+{"modelPath":"D:/models/van.glb","purpose":"front-side-back","forwardAxis":"-Z"}
+```
+
+特寫可另附 `detail.surfacePoint`。它是已有依據的表面位置，可與居中的注視點不同。
+
+```json
+{"modelPath":"D:/models/bin.glb","purpose":"anchored-detail","forwardAxis":"+Z","detail":{"target":[0,1.02,-0.02],"direction":[0.35,0.75,1],"radius":0.32,"surfacePoint":[0,1.075,-0.02]}}
+```
+
+有表面點時，Viewer 在固定特寫的起始影格用投影和幾何遮擋檢查。`anchor_not_visible` 代表該點被擋或出框，影片仍可用來核對原因。`anchor_visible` 代表指定點在該影格可見，部位身份、透明材質與構圖仍需目視確認。缺表面點時回報 `needs_visual_visibility_review`。
+
+同尺度對照共用聯集包圍盒、位置、視野、光照和時間。兩欄保留原始座標，因此可看出版本間的位移。兩個 GLB 的基準須由呼叫端確認。
+
+```json
+{"modelPath":"D:/models/van-full.glb","secondModelPath":"D:/models/van-simple.glb","purpose":"same-scale-before-after","forwardAxis":"-Z","sharedCoordinates":true}
+```
+
+影片為 30 fps，單欄 640×480，雙欄 1280×480。回傳 `file`、`manifestPath`、`requestedPreset`、`usedPreset`、退回原因及細節檢查。`manifest.json` 另保存來源 SHA-256、模型座標界線、相機、光照、影片雜湊與抽查幀。每次匯出在獨立的本機暫存目錄，須已有 FFmpeg／libx264。
+
+目前使用具有效 POSITION 界線的靜態 GLB，單檔上限 96 MiB。骨架、morph、GPU instancing 等會改變靜態包圍盒的幾何需另外規劃。相機超出 Director 可用座標範圍時，可改用正規化的 `record_model_camera_path`。
+
+現有 stdio MCP 若指向此 checkout，更新原始碼後執行 `npm run build`，再重新啟動 MCP 連線以載入新工具。既有封裝以其內附 MCP 為準。
+
+本機實錄驗證使用 `node scripts/test-camera-presets.mjs scripts/mcp-server.cjs D:/mytools/3wa_3D_Assets`。第一個參數也可指向新版封裝內的 `resources/app/scripts/mcp-server.cjs`。
+
+
 ## Public E8 demo capture
 
 Choose an item under **核准的 E8 圖台** and click **開啟圖台預覽**. The
