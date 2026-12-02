@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "seconds": 20,
+  "shots": [
+    {
+      "end": 4,
+      "camera": [
+        {"time": 0, "position": [-4.6, 5.4, 8.6], "lookAt": [0.0, -2.1, -0.2], "fov": 45},
+        {"time": 4, "position": [-1.8, 3.9, 7.4], "lookAt": [0.0, -2.2, -0.3], "fov": 43}
+      ]
+    },
+    {
+      "end": 8,
+      "dissolveInFrames": 10,
+      "camera": [
+        {"time": 0, "position": [-2.8, 2.2, 5.2], "lookAt": [-1.2, -1.05, -1.55], "fov": 38},
+        {"time": 4, "position": [0.8, 1.9, 4.9], "lookAt": [-0.4, -1.1, -1.55], "fov": 37}
+      ]
+    },
+    {
+      "end": 12,
+      "dissolveInFrames": 10,
+      "camera": [
+        {"time": 0, "position": [-1.4, 4.1, 5.2], "lookAt": [0.2, -2.65, 0.25], "fov": 42},
+        {"time": 4, "position": [1.9, 3.8, 5.0], "lookAt": [0.9, -3.05, 0.55], "fov": 41}
+      ]
+    },
+    {
+      "end": 16,
+      "dissolveInFrames": 10,
+      "camera": [
+        {"time": 0, "position": [-2.2, 3.1, 4.5], "lookAt": [-0.55, -1.55, -0.95], "fov": 40},
+        {"time": 2, "position": [-1.1, 2.8, 4.2], "lookAt": [-0.55, -1.95, -1.05], "fov": 40},
+        {"time": 4, "position": [0.6, 2.95, 4.4], "lookAt": [-0.55, -2.45, -1.1], "fov": 41}
+      ]
+    },
+    {
+      "end": 20,
+      "dissolveInFrames": 10,
+      "camera": [
+        {"time": 0, "position": [3.1, 3.1, 6.8], "lookAt": [0.1, -2.35, -0.15], "fov": 43},
+        {"time": 4, "position": [4.2, 4.8, 8.4], "lookAt": [0.0, -2.15, -0.1], "fov": 45}
+      ]
+    }
+  ],
+  "objects": [
+    {"id": "trench", "file": "trench_stage.glb"},
+    {"id": "pipes", "file": "utility_pipes.glb"},
+    {
+      "id": "leak",
+      "file": "water_leak_burst.glb",
+      "animation": {"clip": "Leak_Burst_Loop", "loop": "repeat"}
+    }
+  ],
+  "lighting": {
+    "direction": [2.5, 6.5, 4.8],
+    "intensity": 2.2,
+    "color": "#f5f9ff"
+  },
+  "flows": [
+    {
+      "id": "leak-jet",
+      "object": "leak",
+      "points": [
+        [-0.55, -1.42, -0.85],
+        [-0.55, -0.52, -0.78],
+        [-0.55, -0.05, -0.95],
+        [-0.55, -1.35, -1.85],
+        [-0.55, -3.1, -2.32],
+        [-0.55, -4.4, -1.2]
+      ],
+      "medium": "water",
+      "seed": 101,
+      "arrows": false,
+      "particles": true,
+      "arrowCount": 4,
+      "particleCount": 92,
+      "appearance": {
+        "shape": "drop",
+        "particleColor": "#7cf5ff",
+        "opacity": 0.94,
+        "scale": 1.35
+      },
+      "stages": [
+        {"start": 0, "end": 20, "direction": "forward", "speed": 3.4}
+      ]
+    },
+    {
+      "id": "leak-mist",
+      "object": "leak",
+      "points": [
+        [-0.85, -1.48, -0.9],
+        [-0.55, -0.32, -0.85],
+        [-0.2, -1.1, -1.65],
+        [-0.55, -2.75, -2.2],
+        [-0.75, -4.32, -1.3]
+      ],
+      "medium": "water",
+      "seed": 202,
+      "arrows": false,
+      "particles": true,
+      "arrowCount": 3,
+      "particleCount": 84,
+      "appearance": {
+        "shape": "mist",
+        "particleColor": "#dcfeff",
+        "opacity": 0.72,
+        "scale": 1.65
+      },
+      "stages": [
+        {"start": 0, "end": 20, "direction": "forward", "speed": 2.1}
+      ]
+    },
+    {
+      "id": "storm-flow",
+      "object": "pipes",
+      "points": [
+        [-2.5, -2.42, -0.1],
+        [-1.15, -2.42, -0.04],
+        [1.55, -2.44, -0.04],
+        [3.35, -2.46, -0.1]
+      ],
+      "medium": "water",
+      "seed": 303,
+      "arrows": true,
+      "particles": true,
+      "arrowCount": 6,
+      "particleCount": 64,
+      "appearance": {
+        "shape": "bead",
+        "arrowColor": "#38d9f5",
+        "particleColor": "#8cf2ff",
+        "opacity": 0.88,
+        "arrowStyle": "schematic",
+        "trace": "ribbon",
+        "scale": 1.15
+      },
+      "traceValues": [0.35, 0.55, 0.68, 0.62],
+      "stages": [
+        {"start": 0, "end": 20, "direction": "forward", "speed": 1.45}
+      ]
+    },
+    {
+      "id": "sewer-flow",
+      "object": "pipes",
+      "points": [
+        [-3.35, -3.76, 1.35],
+        [-1.05, -3.82, 1.35],
+        [1.65, -3.9, 1.35],
+        [2.62, -3.96, 1.35]
+      ],
+      "medium": "water",
+      "seed": 404,
+      "arrows": true,
+      "particles": true,
+      "arrowCount": 6,
+      "particleCount": 56,
+      "appearance": {
+        "shape": "viscous",
+        "arrowColor": "#e0843b",
+        "particleColor": "#f4b266",
+        "opacity": 0.9,
+        "arrowStyle": "schematic",
+        "trace": "streamline",
+        "scale": 1.05
+      },
+      "traceValues": [0.65, 0.72, 0.8, 0.88],
+      "stages": [
+        {"start": 0, "end": 20, "direction": "forward", "speed": 0.95}
+      ]
+    }
+  ],
+  "captions": [
+    {"start": 0, "end": 4, "text": "01｜路面開挖剖面啟動：以道路零面 0.00m 檢核相對埋深與垂直基準"},
+    {"start": 4, "end": 8, "text": "02｜黃色天然氣管（8 吋 Ø203mm）：管頂 -1.10m，設埋設警示帶與遮斷閥"},
+    {"start": 8, "end": 12, "text": "03｜藍色雨水箱涵（62% 液位）與橘色汙水重力管（38% 液位＋人孔陰井）"},
+    {"start": 12, "end": 16, "text": "04｜青色自來水管（Ø320mm）接頭破管：高壓噴水柱、水霧與土壁滲漏積水"},
+    {"start": 16, "end": 20, "text": "05｜E8 時間軸與自由模式：支援章節跳轉、2D 截面液位模擬與 360° 巡檢"}
+  ],
+  "notes": [
+    {"object": "trench", "text": "道路設計零面 0.00m（相對埋深基準）", "point": [0.0, 0.12, -2.65], "start": 0, "end": 4.2},
+    {"object": "pipes", "text": "80501 中壓天然氣管 Ø8\"（管頂 -1.10m + 警示帶）", "point": [-0.8, -0.95, -1.55], "start": 3.8, "end": 8.4},
+    {"object": "pipes", "text": "瓦斯遮斷閥井（緊急關斷手輪）", "point": [-1.85, -0.35, -1.55], "start": 4.2, "end": 8.2},
+    {"object": "pipes", "text": "80402 雨水箱涵 1.1×0.9m（液位 62%）", "point": [0.15, -2.02, 0.35], "start": 7.8, "end": 12.4},
+    {"object": "pipes", "text": "80401 汙水重力管 Ø600mm（液位 38%｜坡度 3‰）", "point": [0.35, -3.55, 1.55], "start": 8.0, "end": 12.6},
+    {"object": "pipes", "text": "汙水人孔陰井（直通地面鑄鐵蓋）", "point": [2.65, -0.35, 1.35], "start": 9.2, "end": 12.4},
+    {"object": "leak", "text": "80301 給水管 Ø320mm 法蘭破管高壓噴湧", "point": [-0.55, -0.25, -0.85], "start": 11.8, "end": 16.5},
+    {"object": "trench", "text": "開挖壁面滲水濕斑與槽底積水", "point": [-0.55, -2.65, -2.45], "start": 12.4, "end": 16.5},
+    {"object": "pipes", "text": "分層埋深對照：氣 -1.1m／水 -1.4m／雨 -2.1m／汙 -3.5m", "point": [0.0, -2.05, 0.2], "start": 16.0, "end": 20.0}
+  ]
+}
