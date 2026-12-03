@@ -520,6 +520,29 @@ def add_cylinder_along_x(bm, uv, x0, x1, cy0, cz0, cy1, cz1, radius, segs, uv_re
             lp[uv].uv = p
 
 
+def add_pipe_between(bm, uv, p0, p1, radius, segs, uv_rect):
+    """Round pipe between two arbitrary Blender-space points (used for elbows / connectors)."""
+    from mathutils import Vector
+    a, b = Vector(p0), Vector(p1)
+    axis = (b - a).normalized()
+    helper = Vector((0, 0, 1)) if abs(axis.z) < 0.9 else Vector((1, 0, 0))
+    n1 = axis.cross(helper).normalized()
+    n2 = axis.cross(n1).normalized()
+    u0, v0, u1, v1 = uv_rect
+    ra, rb = [], []
+    for i in range(segs):
+        ang = 2 * math.pi * i / segs
+        off = n1 * (math.cos(ang) * radius) + n2 * (math.sin(ang) * radius)
+        ra.append(bm.verts.new(a + off))
+        rb.append(bm.verts.new(b + off))
+    for i in range(segs):
+        ni = (i + 1) % segs
+        f = bm.faces.new([ra[i], rb[i], rb[ni], ra[ni]])
+        va, vb = v0 + (v1 - v0) * i / segs, v0 + (v1 - v0) * (i + 1) / segs
+        for lp, p in zip(f.loops, [(u0, va), (u1, va), (u1, vb), (u0, vb)]):
+            lp[uv].uv = p
+
+
 def finalize_obj(name: str, bm, mats, parent=None, loc=(0.0, 0.0, 0.0), smooth=False):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
@@ -752,7 +775,10 @@ def build_utility_pipes(mat_pipes, mat_grate, mat_manhole, mat_rect_vault):
     add_uv_box(bm, uv, (0.20, 0.10, -2.90), (2.82, 1.12, 0.12), concrete_uv, storm_blue_uv)
     add_uv_box(bm, uv, (0.20, 0.60, -2.50), (2.82, 0.12, 0.90), storm_blue_uv, concrete_uv)
     add_uv_box(bm, uv, (0.20, 0.10, -2.10), (2.82, 1.12, 0.12), storm_blue_uv, storm_blue_uv)
-    add_uv_box(bm, uv, (-0.55, 0.06, -2.61), (4.30, 0.94, 0.46), storm_water_uv, storm_water_uv)
+    # Continuous stormwater from the catch-basin left wall (X=-2.93) through the cutaway to the east block (X=+1.60)
+    add_uv_box(bm, uv, (-0.665, 0.06, -2.61), (4.53, 0.94, 0.46), storm_water_uv, storm_water_uv)
+    # Water also fills the pit-side floor of the catch-basin shaft so it reads as one connected body
+    add_uv_box(bm, uv, (-2.55, 0.10, -2.55), (0.76, 0.56, 0.36), storm_water_uv, storm_water_uv)
 
     # SHAFT #1: HOLLOW STORM CATCH BASIN (`雨水集水井` at X = -2.55, Y = +0.10) + 6 Climb Rungs + Metallic Frame
     cb_x, cb_y = -2.55, 0.10
@@ -774,7 +800,14 @@ def build_utility_pipes(mat_pipes, mat_grate, mat_manhole, mat_rect_vault):
     add_uv_box(bm, uv, (rg_x + 0.67, rg_y, -0.98), (0.10, 0.56, 1.96), concrete_uv, dark_shaft_uv)
     add_uv_box(bm, uv, (rg_x, rg_y, -1.92), (1.36, 0.58, 0.10), dark_shaft_uv, dark_shaft_uv)
     add_uv_box(bm, uv, (rg_x, rg_y, -1.78), (1.22, 0.52, 0.16), storm_water_uv, storm_water_uv)
-    add_cylinder_along_x(bm, uv, -3.90, -3.45, 1.10, -1.65, 0.60, -2.15, 0.16, 12, storm_blue_uv)
+    # Properly connected lateral: pit wall -> elbow -> down into extended culvert west end (no floating stub)
+    add_pipe_between(bm, uv, (-3.95, 1.70, -1.70), (-4.30, 1.70, -1.70), 0.16, 12, storm_blue_uv)
+    add_pipe_between(bm, uv, (-4.30, 1.70, -1.70), (-4.30, 0.10, -1.70), 0.16, 12, storm_blue_uv)
+    add_pipe_between(bm, uv, (-4.30, 0.10, -1.70), (-4.30, 0.10, -2.40), 0.16, 12, storm_blue_uv)
+    add_uv_box(bm, uv, (-4.30, 1.70, -1.70), (0.36, 0.36, 0.36), concrete_uv, concrete_uv)
+    add_uv_box(bm, uv, (-4.30, 0.10, -1.70), (0.36, 0.36, 0.36), concrete_uv, concrete_uv)
+    # Culvert west extension so the vertical drop enters a real box section, flush with existing left block
+    add_uv_box(bm, uv, (-4.00, 0.10, -2.50), (0.90, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
     add_uv_box(bm, uv, (rg_x, rg_y + 0.33, 0.010), (1.46, 0.08, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (rg_x, rg_y - 0.33, 0.010), (1.46, 0.08, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (rg_x - 0.69, rg_y, 0.010), (0.08, 0.58, 0.032), full_uv, full_uv, mat_idx=1)
@@ -910,8 +943,8 @@ def build_water_leak_burst(mat_solid, mat_spray):
     uv = bm.loops.layers.uv.new("UVMap")
     segs = 16
     r = 0.16
-    r0 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, -2.48, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
-    r1 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, 2.55, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
+    r0 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, -2.78, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
+    r1 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, 2.95, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
     for i in range(segs):
         ni = (i + 1) % segs
         f = bm.faces.new([r0[i], r1[i], r1[ni], r0[ni]])
