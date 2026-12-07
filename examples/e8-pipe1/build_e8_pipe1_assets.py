@@ -767,25 +767,27 @@ def build_utility_pipes(mat_pipes, mat_grate, mat_manhole, mat_rect_vault):
     add_uv_box(bm, uv, (4.65, 1.55, -0.95), (0.36, 0.36, 0.06), gas_uv, hazard_uv)
 
     # 2. CERULEAN BLUE STORM DRAIN BOX CULVERT (80402)
-    add_uv_box(bm, uv, (-3.25, 0.10, -2.50), (0.62, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
-    add_uv_box(bm, uv, (-1.68, 0.10, -2.50), (0.96, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
+    # Continuous enclosed west (-4.45..-2.94) & east (+1.60..+3.56) runs + continuous hollow cutaway (-2.94..+1.60)
+    # so stormwater flows seamlessly straight beneath the Catch Basin Shaft through the full culvert pipe!
+    add_uv_box(bm, uv, (-3.695, 0.10, -2.50), (1.51, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
     add_uv_box(bm, uv, (2.58, 0.10, -2.50), (1.96, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
-    add_uv_box(bm, uv, (-2.55, 0.10, -2.90), (0.84, 1.12, 0.12), concrete_uv, storm_blue_uv)
-    add_uv_box(bm, uv, (-2.55, 0.60, -2.50), (0.84, 0.12, 0.90), storm_blue_uv, concrete_uv)
-    add_uv_box(bm, uv, (0.20, 0.10, -2.90), (2.82, 1.12, 0.12), concrete_uv, storm_blue_uv)
-    add_uv_box(bm, uv, (0.20, 0.60, -2.50), (2.82, 0.12, 0.90), storm_blue_uv, concrete_uv)
-    add_uv_box(bm, uv, (0.20, 0.10, -2.10), (2.82, 1.12, 0.12), storm_blue_uv, storm_blue_uv)
-    # Continuous stormwater from the catch-basin left wall (X=-2.93) through the cutaway to the east block (X=+1.60)
-    add_uv_box(bm, uv, (-0.665, 0.06, -2.61), (4.53, 0.94, 0.46), storm_water_uv, storm_water_uv)
-    # Water also fills the pit-side floor of the catch-basin shaft so it reads as one connected body
-    add_uv_box(bm, uv, (-2.55, 0.10, -2.55), (0.76, 0.56, 0.36), storm_water_uv, storm_water_uv)
+    # Continuous hollow middle section (-2.94..+1.60, length 4.54m): floor, back wall, front sill lip & crown roof
+    add_uv_box(bm, uv, (-0.67, 0.10, -2.90), (4.54, 1.12, 0.12), concrete_uv, storm_blue_uv)
+    add_uv_box(bm, uv, (-0.67, 0.60, -2.50), (4.54, 0.12, 0.68), storm_blue_uv, concrete_uv)
+    add_uv_box(bm, uv, (-0.67, -0.41, -2.79), (4.54, 0.10, 0.10), storm_blue_uv, storm_blue_uv)
+    # Continuous culvert crown roof: full width east of catch basin (-2.12..+1.60) + front/back shoulders around shaft throat
+    add_uv_box(bm, uv, (-0.26, 0.10, -2.10), (3.72, 1.12, 0.12), storm_blue_uv, storm_blue_uv)
+    add_uv_box(bm, uv, (-2.53, -0.34, -2.10), (0.82, 0.24, 0.12), storm_blue_uv, storm_blue_uv)
+    add_uv_box(bm, uv, (-2.53, 0.54, -2.10), (0.82, 0.24, 0.12), storm_blue_uv, storm_blue_uv)
+    # Single continuous stormwater body passing from west culvert, under catch basin throat, through cutaway into east culvert
+    add_uv_box(bm, uv, (-0.67, 0.09, -2.61), (4.58, 0.90, 0.46), storm_water_uv, storm_water_uv)
 
     # SHAFT #1: HOLLOW STORM CATCH BASIN (`雨水集水井` at X = -2.55, Y = +0.10) + 6 Climb Rungs + Metallic Frame
     cb_x, cb_y = -2.55, 0.10
     add_uv_box(bm, uv, (cb_x, cb_y + 0.34, -1.03), (0.98, 0.11, 2.06), concrete_uv, dark_shaft_uv)
     add_uv_box(bm, uv, (cb_x - 0.435, cb_y, -1.03), (0.11, 0.57, 2.06), storm_blue_uv, dark_shaft_uv)
     add_uv_box(bm, uv, (cb_x + 0.435, cb_y, -1.03), (0.11, 0.57, 2.06), storm_blue_uv, dark_shaft_uv)
-    add_uv_box(bm, uv, (cb_x, cb_y - 0.34, -0.38), (0.98, 0.11, 0.76), storm_blue_uv, dark_shaft_uv)
+    add_uv_box(bm, uv, (cb_x, cb_y - 0.34, -1.03), (0.98, 0.11, 2.06), storm_blue_uv, dark_shaft_uv)
     add_uv_box(bm, uv, (cb_x, cb_y + 0.35, 0.010), (1.04, 0.09, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (cb_x, cb_y - 0.35, 0.010), (1.04, 0.09, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (cb_x - 0.47, cb_y, 0.010), (0.10, 0.62, 0.032), full_uv, full_uv, mat_idx=1)
@@ -806,8 +808,7 @@ def build_utility_pipes(mat_pipes, mat_grate, mat_manhole, mat_rect_vault):
     add_pipe_between(bm, uv, (-4.30, 0.10, -1.70), (-4.30, 0.10, -2.40), 0.16, 12, storm_blue_uv)
     add_uv_box(bm, uv, (-4.30, 1.70, -1.70), (0.36, 0.36, 0.36), concrete_uv, concrete_uv)
     add_uv_box(bm, uv, (-4.30, 0.10, -1.70), (0.36, 0.36, 0.36), concrete_uv, concrete_uv)
-    # Culvert west extension so the vertical drop enters a real box section, flush with existing left block
-    add_uv_box(bm, uv, (-4.00, 0.10, -2.50), (0.90, 1.12, 0.92), storm_blue_uv, storm_blue_uv)
+    # West drop pipe enters the continuous west box culvert (-4.45..-2.94) seamlessly
     add_uv_box(bm, uv, (rg_x, rg_y + 0.33, 0.010), (1.46, 0.08, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (rg_x, rg_y - 0.33, 0.010), (1.46, 0.08, 0.032), full_uv, full_uv, mat_idx=1)
     add_uv_box(bm, uv, (rg_x - 0.69, rg_y, 0.010), (0.08, 0.58, 0.032), full_uv, full_uv, mat_idx=1)
@@ -943,14 +944,17 @@ def build_water_leak_burst(mat_solid, mat_spray):
     uv = bm.loops.layers.uv.new("UVMap")
     segs = 16
     r = 0.16
-    r0 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, -2.78, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
-    r1 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, 2.95, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
+    r0 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, -2.52, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
+    r1 = [bm.verts.new((-0.55 + math.cos(2 * math.pi * i / segs) * r, 2.62, -1.58 + math.sin(2 * math.pi * i / segs) * r)) for i in range(segs)]
     for i in range(segs):
         ni = (i + 1) % segs
         f = bm.faces.new([r0[i], r1[i], r1[ni], r0[ni]])
         for lp, p in zip(f.loops, [(0.04, 0.55), (0.76, 0.55), (0.76, 0.95), (0.04, 0.95)]):
             lp[uv].uv = p
     add_uv_box(bm, uv, (-0.55, 0.85, -1.58), (0.44, 0.24, 0.44), (0.82, 0.55, 0.98, 0.95))
+    # Neat wall sleeve collars where the water main enters the south & north trench walls
+    add_uv_box(bm, uv, (-0.55, -2.48, -1.58), (0.42, 0.10, 0.42), (0.82, 0.55, 0.98, 0.95))
+    add_uv_box(bm, uv, (-0.55, 2.48, -1.58), (0.42, 0.10, 0.42), (0.82, 0.55, 0.98, 0.95))
     finalize_obj("SM_WaterMainPipe", bm, mat_solid, parent=root, smooth=True)
 
     bm_jet = bmesh.new()
