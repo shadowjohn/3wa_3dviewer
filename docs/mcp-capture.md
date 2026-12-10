@@ -16,6 +16,23 @@
 
 阿寶／谷寶寶的 MCP 客戶端都須各自讀入 stdio 設定；目前真正驗證的是直接 MCP 協定端到端呼叫，不代表兩個 AI 客戶端都已熱載入。若客戶端有工具逾時設定，單次建議至少 120 秒；server 在 95 秒內終止、不盲目重試。
 
+## Linux 設定（無顯示環境）
+
+Windows 是主要平台；Linux 開發模式已驗證可用（Ubuntu 24.04、Node.js 24、Electron 45、Xvfb、FFmpeg 8.1／libx264）。`npm ci`、`npm run build` 通過；`npm test` 154 通過、2 失敗，失敗的 2 項都是 Windows 專屬（PE 檔品牌測試、Windows 路徑 `C:\models\tileset.json`），與 Linux 使用無關。
+
+```sh
+ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a node scripts/mcp-server.cjs /home/user/models
+```
+
+- `xvfb-run` 提供虛擬顯示；以 root 執行時需 `ELECTRON_DISABLE_SANDBOX=1`。
+- 無顯示環境的 Electron 預設拿不到 WebGL context，截圖會以 `Cannot read properties of undefined (reading 'target')` 失敗。非 Windows 的開發模式啟動時，server 會在 app 腳本前自動加上軟體渲染旗標 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`（`scripts/mcp-server.cjs` 的 capture 路徑、`src/turntable-job.cjs` 的 `run()` 集中處理 turntable／director／camera preset／E8 web；打包好的 Windows exe 不加，它的 argv 形狀是固定的）。
+- 入口改讀最後一個 argv 元素（`src/capture-main.cjs`、`src/web-preview-entry.cjs`），旗標插在腳本前才不會讓 job 路徑錯位；先前錯位會讓 `app.setPath` 報 `Path must be absolute`、程序卡住直到 95 秒逾時。
+- 隱藏視窗（`show:false`）在 Xvfb 下也能截圖，不需要強制顯示視窗。
+
+已驗證：`inspect_model`、`capture_model_views`（960×720，約 10 秒）、`record_model_turntable`（5 秒 MP4，150 幀、30 fps、H.264，約 24 秒）。
+
+限制：`npm run package` 目前只寫 Windows（複製 `electron.exe` 改名、PE 品牌），Linux 打包需另補分支；雙擊開檔、右鍵 Open With、Register-OpenWith.ps1 是 Windows 專屬。
+
 ## 體檢
 
 ```json
