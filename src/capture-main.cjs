@@ -2,7 +2,7 @@
 const {app,BrowserWindow,ipcMain,session,nativeImage}=require('electron');
 const fs=require('node:fs/promises'),path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const {validateGlb,vrmInfo}=require('./core.cjs'),{validateRequest}=require('./capture-policy.cjs');
-const jobPath=process.argv[2];let referencesData=[],win,job,turntable,director,preview,probeFrame,modelPaths,index=0,referenceData,referenceInfo,modelHash,files=[];
+const jobPath=process.argv[process.argv.length-1];let referencesData=[],win,job,turntable,director,preview,probeFrame,modelPaths,index=0,referenceData,referenceInfo,modelHash,files=[];
 app.setPath('userData',path.join(path.dirname(jobPath),'cache'));
 async function fail(error){try{await fs.writeFile(path.join(path.dirname(jobPath),'result.json'),JSON.stringify({ok:false,error:String(error.message||error).slice(0,2000)}));}finally{app.exit(1);}}
 app.whenReady().then(async()=>{try{

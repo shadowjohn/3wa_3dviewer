@@ -1,6 +1,6 @@
 const {app}=require('electron'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 async function task(){
- const inFile=process.argv[2],dir=await fs.realpath(path.dirname(inFile)),temp=await fs.realpath(os.tmpdir());
+ const inFile=process.argv[process.argv.length-1],dir=await fs.realpath(path.dirname(inFile)),temp=await fs.realpath(os.tmpdir());
  if(path.dirname(dir).toLowerCase()!==temp.toLowerCase()||!/^3wa-viewer-web-job-[a-z0-9]+$/i.test(path.basename(dir))||path.basename(inFile)!=='options.json')throw Error('Invalid web capture job path.');
  let p;
  try{
