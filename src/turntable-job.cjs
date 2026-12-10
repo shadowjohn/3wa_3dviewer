@@ -18,7 +18,7 @@ function run(command,args,signal,timeout,{visible=false}={}){
   // before the app script, so entry points read their job path as the last
   // argv element, not argv[2]. Only for dev-mode .cjs entry points, never
   // for the packaged Windows exe (its argv shape is exact).
-  const headlessArgs=(process.platform!=='win32'&&args[0]?.endsWith('.cjs'))
+  const headlessArgs=(process.platform==='linux'&&args[0]?.endsWith('.cjs'))
    ?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',...args]:args;
   const child=spawn(command,headlessArgs,{windowsHide:!visible,stdio:['ignore','ignore','pipe'],env,shell:false});
   let err='',expired=false;

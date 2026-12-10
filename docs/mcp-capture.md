@@ -21,15 +21,20 @@
 Windows 是主要平台；Linux 開發模式已驗證可用（Ubuntu 24.04、Node.js 24、Electron 45、Xvfb、FFmpeg 8.1／libx264）。`npm ci`、`npm run build` 通過；`npm test` 154 通過、2 失敗，失敗的 2 項都是 Windows 專屬（PE 檔品牌測試、Windows 路徑 `C:\models\tileset.json`），與 Linux 使用無關。
 
 ```sh
-ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a node scripts/mcp-server.cjs /home/user/models
+xvfb-run -a node scripts/mcp-server.cjs /home/user/models
 ```
 
-- `xvfb-run` 提供虛擬顯示；以 root 執行時需 `ELECTRON_DISABLE_SANDBOX=1`。
-- 無顯示環境的 Electron 預設拿不到 WebGL context，截圖會以 `Cannot read properties of undefined (reading 'target')` 失敗。非 Windows 的開發模式啟動時，server 會在 app 腳本前自動加上軟體渲染旗標 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`（`scripts/mcp-server.cjs` 的 capture 路徑、`src/turntable-job.cjs` 的 `run()` 集中處理 turntable／director／camera preset／E8 web；打包好的 Windows exe 不加，它的 argv 形狀是固定的）。
+- `xvfb-run` 提供虛擬顯示。請以一般帳號執行，Electron sandbox 保持開啟，不要照抄下面的例外變數。
+- 只有在 root，或容器／主機擋住 sandbox 時，才需要 `ELECTRON_DISABLE_SANDBOX=1`。Electron 不允許 root 不關 sandbox 執行；一般帳號不要加這個變數。注意：這份驗證用的 VM 擋住了一般帳號的 sandbox（AppArmor `apparmor_restrict_unprivileged_userns=1`，setuid helper 也因執行環境的 NoNewPrivs 無法運作），所以本機驗證是用 root 加這個變數跑的；在一般桌機或未受限的 Linux 主機上，請用一般帳號、不要加這個變數。
+- 無顯示環境的 Electron 預設拿不到 WebGL context，截圖會以 `Cannot read properties of undefined (reading 'target')` 失敗。Linux 的開發模式啟動時，server 會在 app 腳本前自動加上軟體渲染旗標 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`（`scripts/mcp-server.cjs` 的 capture 路徑、`src/turntable-job.cjs` 的 `run()` 集中處理 turntable／director／camera preset／E8 web；旗標只套 Linux，macOS 不受影響；打包好的 Windows exe 不加，它的 argv 形狀是固定的）。
 - 入口改讀最後一個 argv 元素（`src/capture-main.cjs`、`src/web-preview-entry.cjs`），旗標插在腳本前才不會讓 job 路徑錯位；先前錯位會讓 `app.setPath` 報 `Path must be absolute`、程序卡住直到 95 秒逾時。
 - 隱藏視窗（`show:false`）在 Xvfb 下也能截圖，不需要強制顯示視窗。
 
-已驗證：`inspect_model`、`capture_model_views`（960×720，約 10 秒）、`record_model_turntable`（5 秒 MP4，150 幀、30 fps、H.264，約 24 秒）。
+已驗證：`inspect_model`、`capture_model_views`（960×720，約 10 秒）、`record_model_turntable`（5 秒 MP4，150 幀、30 fps、H.264，約 24 秒）、`record_model_camera_preset`（overview-orbit，3.6 秒、108 幀，約 16 秒）。
+
+導演流程：`record_director_scene` 以 3 秒小場景驗過（90 幀、30 fps、H.264，約 41 秒）；現成的 `examples/view-flow1/check-valve.scene.json`（12 秒、360 幀）以同一渲染入口跑完 360 幀並出片（640×480、30 fps、12 秒，畫面含閥片動作、流向箭頭、粒子與註記，非黑畫面）。注意軟體渲染約 1.3 幀／秒，12 秒場景需近 5 分鐘，超過 MCP 工具內建的 180 秒渲染逾時，所以完整場景是用同一入口直接跑、拉長等待時間驗的；MCP 叫用 12 秒場景會逾時，這是逾時設定與軟體渲染速度的問題，不是渲染失敗。
+
+E8 網頁錄影（`capture_public_e8_demo`）在 Linux 上尚未驗過：這台驗證 VM 的出口代理把 `3wa.tw` 解析到 CGNAT 位址（198.18.44.74），被檢視器自己的公開 IP 檢查擋下（`Unable to open approved E8 preset: 3wa.tw`），在改到允許的網路環境前不宣稱支援。
 
 限制：`npm run package` 目前只寫 Windows（複製 `electron.exe` 改名、PE 品牌），Linux 打包需另補分支；雙擊開檔、右鍵 Open With、Register-OpenWith.ps1 是 Windows 專屬。
 
