@@ -8,6 +8,7 @@ import captionsPolicy from './timed-captions.cjs';
 import {pickModelNote,projectedModelNotes,drawModelNotes,drawTimedCaption} from './model-notes.mjs';
 import {buildTileset,updateTileset} from './tileset-renderer.mjs';
 import {parseMesh} from './mesh-loaders.mjs';
+import {inspectGeometry} from './model-geometry.mjs';
 import * as THREE from 'three';
 import './settings.js';
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
@@ -21,17 +22,19 @@ let vrm=null,tilesRuntime=null,turntableRender=false,notes=[],picking=false,note
 let renderer,controls,model,grid,mixer,seq=0,radius=1,meta,frames=0,animationCount=0,draco,ktx;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#19212c');
 const avatarLight=new THREE.DirectionalLight(0xffffff,1.2);avatarLight.position.set(1,2,3);avatarLight.visible=false;scene.add(avatarLight);
+// CAD 白色構件保留原色，降低室內環境光並以斜射光分辨相鄰曲面。
+const cadKey=new THREE.DirectionalLight(0xfff5e8,2.05);cadKey.position.set(-4,6,4);cadKey.visible=false;scene.add(cadKey);
 const camera=new THREE.PerspectiveCamera(45,1,.01,1000);camera.position.set(4,3,5);
 const container=new THREE.Group();scene.add(container);
 const noteOverlay=document.createElement('canvas');noteOverlay.id='modelNoteOverlay';noteOverlay.hidden=true;noteOverlay.setAttribute('aria-hidden','true');viewport.append(noteOverlay);
 const timer=new THREE.Timer();timer.connect(document);const materials=new Map();
 const clay=new THREE.MeshStandardMaterial({color:0xb5bfc9,roughness:.65});
 const wire=new THREE.MeshBasicMaterial({color:0x67dfc3,wireframe:true});
-function error(e){$('errorText').textContent=String(e?.message||e);$('error').hidden=false;$('status').textContent='載入失敗，可選擇其他模型';$('loading').hidden=true;}
+function error(e){$('errorText').textContent=String(e?.message||e).replace(/^Error invoking remote method '(?:initial|open|drop)': Error: /,'');$('error').hidden=false;$('status').textContent='載入失敗，可選擇其他模型';$('loading').hidden=true;}
 function info(items){$('info').replaceChildren();for(const [k,v] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('info').append(dt,dd);}}
 function dispose(root){if(!root)return;const tex=new Set(),mats=new Set(),skeletons=new Set();root.traverse(o=>{o.geometry?.dispose();if(o.skeleton)skeletons.add(o.skeleton);for(const m of [].concat(materials.get(o)||o.material||[])){if(!m)continue;mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v);for(const u of Object.values(m.uniforms||{}))if(u.value?.isTexture)tex.add(u.value);}});skeletons.forEach(s=>s.dispose());tex.forEach(t=>t.dispose());mats.forEach(m=>{if(m!==clay&&m!==wire)m.dispose();});}
 function bounds(){container.updateMatrixWorld(true);return new THREE.Box3().setFromObject(container);}
-function frame(direction=new THREE.Vector3(1,.65,1)){
+function frame(direction=cadKey.visible?new THREE.Vector3(.46,.4,1):new THREE.Vector3(1,.65,1)){
  if(!model)return;const b=bounds(),sphere=b.getBoundingSphere(new THREE.Sphere());radius=Math.max(sphere.radius,.001);const center=sphere.center;
  const halfV=THREE.MathUtils.degToRad(camera.fov/2),halfH=Math.atan(Math.tan(halfV)*camera.aspect),dist=radius/Math.sin(Math.min(halfV,halfH))*1.15;
  camera.position.copy(center).add(direction.normalize().multiplyScalar(dist));camera.near=Math.max(radius/10000,1e-6);camera.far=radius*1000;camera.updateProjectionMatrix();controls.target.copy(center);controls.minDistance=radius*.01;controls.maxDistance=radius*100;controls.update();
@@ -54,14 +57,16 @@ async function load(payload){
  const nextVrm=gltf.userData.vrm;
  if(payload.avatar&&!nextVrm){dispose(gltf.scene);throw Error('Unable to construct VRM avatar. Check humanoid and metadata.');}
  if(nextVrm){VRMUtils.rotateVRM0(nextVrm);nextVrm.update(0);}
- let meshes=0,triangles=0,points=0;gltf.scene.traverse(o=>{if(o.isPoints)points+=o.geometry.attributes.position?.count||0;if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position?.count||0)/3;}});
- if(!meshes&&!points){dispose(gltf.scene);throw Error('模型沒有可顯示的網格。');}
+ const cadModel=payload.kind==='cad'||json.asset?.generator==='ifc_to_3dtiles cad-preview'||payload.tileset?.cad===true;
+ const {meshes,triangles,points,segments}=inspectGeometry(gltf.scene,cadModel);
+ if(!meshes&&!points&&!segments){dispose(gltf.scene);throw Error('模型沒有可顯示的網格、點或線段。');}
  const box=new THREE.Box3().setFromObject(gltf.scene);if(box.isEmpty()||![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite)){dispose(gltf.scene);throw Error('模型座標無效。');}
  if(mixer){mixer.stopAllAction();mixer.uncacheRoot(model);}if(model)container.remove(model);dispose(model);materials.clear();notes=[];endNotePick();$('noteText').value='';noteStatus();drawLiveNotes();tilesRuntime=payload.kind==='tileset'?gltf:null;vrm=nextVrm||null;avatarLight.visible=!!vrm;model=gltf.scene;container.rotation.set(0,0,0);container.add(model);model.traverse(o=>{if(o.isMesh)materials.set(o,o.material);});
+ cadKey.visible=cadModel&&meshes>0;scene.environmentIntensity=cadKey.visible ? .22 : 1;
  animationCount=gltf.animations.length;mixer=animationCount?new THREE.AnimationMixer(model):null;gltf.animations.forEach(a=>mixer.clipAction(a).play());
- meta={name:payload.name,bytes:payload.size,meshes,points,triangles:Math.round(triangles),extensions:payload.extensions,animations:animationCount,note:payload.note,vrm:payload.avatar?{...payload.avatar,mtoonMaterials:vrm.materials.filter(m=>m.isMToonMaterial).length}:null};
- info([['檔案',payload.name],...(payload.avatar?[['VRM',payload.avatar.version],['角色',payload.avatar.name],['作者',payload.avatar.authors]]:[]),['檔案大小',(payload.size/1048576).toFixed(2)+' MB'],['點數',points.toLocaleString()],['三角面',Math.round(triangles).toLocaleString()],['網格 / 動畫',meshes+' / '+animationCount],['擴充',payload.extensions.join(', ')||(payload.kind==='tileset'?'3D Tiles local preview':isMesh?payload.kind.toUpperCase():'標準 glTF 2.0')],['座標 / 資源',payload.note||'glTF 本地座標']]);
- setMaterial();frame();$('welcome').hidden=true;$('loading').hidden=true;$('status').textContent='已載入 · '+payload.name;
+ meta={name:payload.name,bytes:payload.size,meshes,points,segments,triangles:Math.round(triangles),extensions:payload.extensions,animations:animationCount,note:payload.note,vrm:payload.avatar?{...payload.avatar,mtoonMaterials:vrm.materials.filter(m=>m.isMToonMaterial).length}:null};
+ info([['檔案',payload.name],...(payload.avatar?[['VRM',payload.avatar.version],['角色',payload.avatar.name],['作者',payload.avatar.authors]]:[]),['檔案大小',(payload.size/1048576).toFixed(2)+' MB'],...(segments?[['線段',segments.toLocaleString()]]:[]),['點數',points.toLocaleString()],['三角面',Math.round(triangles).toLocaleString()],['網格 / 動畫',meshes+' / '+animationCount],['擴充',payload.extensions.join(', ')||(payload.kind==='tileset'?'3D Tiles local preview':isMesh?payload.kind.toUpperCase():'標準 glTF 2.0')],['座標 / 資源',payload.note||'glTF 本地座標']]);
+ setMaterial();frame();$('welcome').hidden=true;$('loading').hidden=true;$('status').textContent=(payload.status||'已載入')+' · '+payload.name;
  }catch(e){if(ticket===seq)error(e);throw e;}
 }
 try{
@@ -75,6 +80,9 @@ try{
 }catch(e){error(e);}
 const references=referenceLayers({viewport,canvas:renderer?.domElement,getCamera:()=>{camera.updateMatrixWorld(true);return {position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov,near:camera.near,far:camera.far,aspect:camera.aspect,matrixWorld:camera.matrixWorld.toArray(),projectionMatrix:camera.projectionMatrix.toArray()};},setCamera:p=>{controls.enableDamping=false;controls.autoRotate=false;$('rotate').checked=false;camera.position.fromArray(p.position);controls.target.fromArray(p.target);camera.fov=p.fov;camera.near=p.near;camera.far=p.far;camera.updateProjectionMatrix();controls.update();camera.updateMatrixWorld(true);controls.enableDamping=true;},onModelVisible:visible=>{container.visible=visible;},status:text=>{$('status').textContent=text;}});
 async function action(fn){try{await fn();}catch(e){error(e);}}
+window.viewer.onCadLoading?.(name=>{
+ ++seq;$('error').hidden=true;$('loading').hidden=false;$('progress').textContent='正在轉換 CAD 圖元…';$('status').textContent=name+' · 本機預覽';
+});
 $('open').onclick=()=>action(async()=>load(await window.viewer.open()));$('save').onclick=()=>action(async()=>{if(await window.viewer.snapshot())$('status').textContent='截圖已儲存';});$('dismiss').onclick=()=>{$('error').hidden=true;};$('frame').onclick=()=>frame();
 const dirs={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,.00001],iso:[1,.65,1]};document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>frame(new THREE.Vector3(...dirs[b.dataset.view])));
 $('background').onchange=()=>scene.background.set($('background').value);$('material').onchange=setMaterial;$('grid').onchange=()=>{if(grid)grid.visible=$('grid').checked;};$('exposure').oninput=()=>{renderer.toneMappingExposure=Number($('exposure').value);$('exposureValue').textContent=Number($('exposure').value).toFixed(1);};$('rotateX').onclick=()=>{container.rotation.x+=Math.PI/2;frame();};$('reset').onclick=()=>{container.rotation.set(0,0,0);frame();};
@@ -256,6 +264,7 @@ $('recordDialog').addEventListener('cancel',e=>{if(uiRecording){e.preventDefault
 $('recordCancel').onclick=()=>{window.viewer.cancelTurntable().catch(e=>{$('recordStatus').textContent=e.message;});};
 window.viewer.onTurntableProgress(stage=>{if(uiRecording)$('recordStatus').textContent=stage==='render'?'正在逐幀繪製…':'正在編碼輸出…';});
 async function boot(){const cfg=await window.viewer.config();$('version').textContent='3wa_3dviewer · '+cfg.version+' · VRM preview';try{
+ if(cfg.cad)$('welcome').querySelector('p').textContent='拖曳 GLB、glTF、b3dm、VRM 或 CAD 圖檔（DWG／DGN）到這裡';
  if(cfg.director){await renderDirector(cfg);return;}
  await load(await window.viewer.initial());if(cfg.turntable){await renderTurntable(cfg);return;}if(cfg.capture){
  if(cfg.referencesData?.length){const files=cfg.referencesData.map(r=>new File([Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))],r.name));const result=await references.addFiles(files);if(result.errors.length)throw Error(result.errors.join('; '));await references.configure(cfg.referencesData.map(r=>r.settings),cfg.referenceMode,cfg.selectedReference);}
@@ -281,5 +290,9 @@ async function boot(){const cfg=await window.viewer.config();$('version').textCo
  }
  await window.viewer.captureFinish({ok:true,meta,frames,forwardAxis:cfg.forwardAxis,worldBounds:{min:box.min.toArray(),max:box.max.toArray(),size:size.toArray(),units:'model units; not verified real-world measurement'},poses});return;
  }if(cfg.smoke){const memorySamples=[];for(let i=0;i<3;i++){await load(await window.viewer.initial());renderer.render(scene,camera);memorySamples.push({...renderer.info.memory});}const stableMemory=memorySamples.slice(1).every(m=>m.textures===memorySamples[0].textures&&m.geometries===memorySamples[0].geometries);await new Promise(r=>setTimeout(r,800));const before=camera.position.clone();frame(new THREE.Vector3(-1,.2,1));const orbitMoved=camera.position.distanceTo(before)>0;camera.position.lerp(controls.target,.15);controls.update();const zoomChanged=camera.position.distanceTo(before)>0;$('material').value='clay';setMaterial();renderer.render(scene,camera);$('material').value='original';setMaterial();frame();await new Promise(r=>setTimeout(r,500));await window.viewer.smokeFinish({ok:!!model&&frames>2&&orbitMoved&&zoomChanged&&stableMemory,stableMemory,memorySamples,version:cfg.version,meta,frames,orbitMoved,zoomChanged,renderer:renderer.info.render,memory:renderer.info.memory});}
- }catch(e){error(e);if(cfg.capture||cfg.turntable||cfg.director)await window.viewer.captureFinish({ok:false,error:e.message});if(cfg.smoke)await window.viewer.smokeFinish({ok:false,error:e.message});}}
+ }catch(e){error(e);if(cfg.capture||cfg.turntable||cfg.director)await window.viewer.captureFinish({ok:false,error:e.message});if(cfg.smoke){
+  // 讓錯誤訊息完成重繪，避免失敗截圖仍停留在轉檔進度。
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  await window.viewer.smokeFinish({ok:false,error:e.message});
+ }}}
 boot();

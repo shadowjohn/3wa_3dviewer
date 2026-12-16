@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const a=require('../src/associations.cjs');
-test('association choices are exactly supported formats',()=>assert.deepEqual(a.FORMATS,['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.ply','.dae']));
+test('association choices are exactly supported formats',()=>assert.deepEqual(a.FORMATS,['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.ply','.dae','.dwg','.dgn']));
 test('association selection rejects empty unsupported and injected values',()=>{for(const x of [[],null,'.glb',['.exe'],['.glb','x\\y'],['.GLB']])assert.throws(()=>a.planRegistration(x,'D:\\Viewer\\3wa_3dviewer.exe'));});
 test('registration only writes selected user classes and no UserChoice',()=>{
  const p=a.planRegistration(['.glb','.glb'],'D:\\My Viewer\\3wa_3dviewer.exe');

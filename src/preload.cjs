@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('viewer',{
  directorModel:i=>ipcRenderer.invoke('director-model',i),openDirector:()=>ipcRenderer.invoke('open-director'),
  openPublicICC:id=>ipcRenderer.invoke('open-public-icc',id),publicE8Presets:()=>ipcRenderer.invoke('public-e8-presets'),
  initial:()=>ipcRenderer.invoke('initial'),open:()=>ipcRenderer.invoke('open'),
+ onCadLoading:cb=>ipcRenderer.on('cad-loading',(_e,name)=>cb(name)),
  drop:file=>ipcRenderer.invoke('drop',webUtils.getPathForFile(file)),snapshot:()=>ipcRenderer.invoke('snapshot'),
  config:()=>ipcRenderer.invoke('config'),checkUpdates:()=>ipcRenderer.invoke('check-updates'),releasePage:()=>ipcRenderer.invoke('release-page'),
  associationOptions:()=>ipcRenderer.invoke('association-options'),registerAssociations:values=>ipcRenderer.invoke('association-register',values),associationSettings:()=>ipcRenderer.invoke('association-settings'),

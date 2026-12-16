@@ -1,6 +1,7 @@
 const path = require('node:path');
 const fs=require('node:fs/promises');
-const SUPPORTED=['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.ply','.dae'];
+const CAD_FORMATS=Object.freeze(['.dwg','.dgn']);
+const SUPPORTED=['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.ply','.dae',...CAD_FORMATS];
 function glbArgument(args) { return args.find(a => !a.startsWith('--') && (SUPPORTED.includes(path.extname(a).toLowerCase())||path.basename(a).toLowerCase()==='tileset.json')); }
 function validateGlb(buffer) {
  if(buffer.length<20) throw Error('檔案太短，不是有效的 GLB。');
@@ -45,7 +46,7 @@ async function embedGltf(file,bytes){
  for(const item of [...(json.buffers||[]),...(json.images||[])]){if(!item.uri||item.uri.startsWith('data:'))continue;const target=safeRelative(root,item.uri);const real=await fs.realpath(target);const rel=path.relative(root,real);if(rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel))throw Error('已阻擋指向模型目錄外的連結。');const stat=await fs.stat(real);if(!stat.isFile())throw Error('外部資源不是一般檔案。');total+=stat.size;if(total>1024**3)throw Error('模型與資源總量超過 1 GB。');const data=await fs.readFile(real);const mime=item.mimeType||({'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ktx2':'image/ktx2','.avif':'image/avif'}[path.extname(real).toLowerCase()]||'application/octet-stream');item.uri='data:'+mime+';base64,'+data.toString('base64');}
  return {json,bytes:Buffer.from(JSON.stringify(json)),total};
 }
-module.exports={glbArgument,validateGlb,unpackB3dm,safeRelative,embedGltf,SUPPORTED};
+module.exports={glbArgument,validateGlb,unpackB3dm,safeRelative,embedGltf,SUPPORTED,CAD_FORMATS};
 
 function vrmInfo(json){
  const one=json.extensions?.VRMC_vrm,zero=json.extensions?.VRM;

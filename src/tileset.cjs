@@ -44,7 +44,16 @@ async function prepareTileset(file,bytes){
   if(t.children!==undefined){if(!Array.isArray(t.children))throw Error('Tile children must be an array');for(const child of t.children)n.children.push(await node(child,base,depth+1,refine));}
   return n;
  }
- const root=await node(json(bytes).root,path.dirname(initial),0,'REPLACE');
+ const doc=json(bytes);
+ const root=await node(doc.root,path.dirname(initial),0,'REPLACE');
+ if(doc.asset.generator==='ifc_to_3dtiles cad-tiles'){
+  const {zone,approximate_colors,partial_count,unsupported_count}=doc.extras||{};
+  const count=n=>Number.isSafeInteger(n)&&n>0;
+  const labels=['CAD','局部公尺座標',Number.isSafeInteger(zone)&&zone>=0?'分區 '+(zone+1):null,
+   contents.length+' 個圖磚',approximate_colors===true&&'近似配色',
+   count(partial_count)&&'部分幾何 '+partial_count,count(unsupported_count)&&'未支援 '+unsupported_count,'未設定地理定位'];
+  return {root,contents,total,cad:true,partial:count(partial_count)||count(unsupported_count),note:labels.filter(Boolean).join(' · ')};
+ }
  return {root,contents,total,note:'Local explicit 3D Tiles 1.0/1.1; GLB/b3dm and nested JSON only. Sphere/box bounds, no region/implicit/multiple content.'};
 }
 module.exports={prepareTileset};

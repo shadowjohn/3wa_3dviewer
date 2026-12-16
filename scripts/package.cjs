@@ -1,6 +1,9 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const pkg=require('../package.json'),{DISPLAY_VERSION}=require('../src/version.cjs'),{outputPath}=require('./package-path.cjs');
 const working=process.argv.includes('--working'),preview=process.argv.find(a=>a.startsWith('--preview='))?.slice(10)??null,out=outputPath(DISPLAY_VERSION,working,preview);
+const includeCad=process.argv.includes('--include-cad')||process.env.VIEWER_INCLUDE_CAD==='1';
+const cadExe=require('../src/cad-preview.cjs').cadHelper();
+if(includeCad&&!fs.existsSync(cadExe))throw Error('Build the CAD preview helper first: '+cadExe);
 if(fs.existsSync(out)&&!working)throw Error('Release exists. Never overwrite a published release.');
 if(working&&process.platform==='win32'){
  const result=cp.execFileSync('powershell.exe',['-NoProfile','-Command',"$p=$env:VIEWER_PACKAGE_PATH;$running=Get-CimInstance Win32_Process | Where-Object {$_.ExecutablePath -and $_.ExecutablePath.StartsWith($p+'\\',[StringComparison]::OrdinalIgnoreCase)};if($running){exit 23}"],{env:{...process.env,VIEWER_PACKAGE_PATH:out},windowsHide:true});
@@ -13,5 +16,12 @@ fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:pkg.name,ver
 fs.mkdirSync(path.join(app,'scripts'),{recursive:true});fs.copyFileSync('scripts/mcp-server.cjs',path.join(app,'scripts/mcp-server.cjs'));
 for(const f of ['README.md','LICENSE','Register-OpenWith.ps1','Unregister-OpenWith.ps1'])if(fs.existsSync(f))fs.copyFileSync(f,path.join(out,f));
 fs.mkdirSync(path.join(out,'docs'),{recursive:true});for(const f of ['VALIDATION.md','RELEASE.md','VRM.md','SETTINGS.md','TASKS.md','mcp-capture.md','REFERENCE-LAYERS.md','DIRECTOR.md'])if(fs.existsSync(path.join('docs',f)))fs.copyFileSync(path.join('docs',f),path.join(out,'docs',f));
-if(preview)fs.writeFileSync(path.join(out,'PREVIEW.txt'),'Isolated reference-media preview '+preview+'; MCP 0.3.0. No existing installation changed.');
+fs.copyFileSync('docs/CAD.md',path.join(out,'docs/CAD.md'));
+if(includeCad){
+ const dest=path.join(out,'resources/cad');
+ fs.mkdirSync(dest,{recursive:true});
+ fs.copyFileSync(cadExe,path.join(dest,path.basename(cadExe)));
+ for(const file of ['MPL-2.0.txt','parasolid-core-MIT.txt','parasolid-core-Apache-2.0.txt'])fs.copyFileSync(path.join('docs',file),path.join(out,'docs',file));
+}
+if(preview)fs.writeFileSync(path.join(out,'PREVIEW.txt'),'Isolated '+(includeCad?'CAD':'reference-media')+' preview '+preview+'; MCP 0.3.0. No existing installation changed.');
 console.log(out);

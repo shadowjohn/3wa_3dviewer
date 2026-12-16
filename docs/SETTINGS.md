@@ -1,7 +1,7 @@
 # 設定、關於與工作版
 
 ## 檔案關聯
-- 設定僅列目前實作的 GLB/glTF/b3dm/VRM/OBJ/STL/PLY/DAE，預設不勾選；可全選、清除或個別選擇。
+- 設定列出 GLB/glTF/b3dm/VRM/OBJ/STL/PLY/DAE。附 CAD 預覽工具時另列 DWG/DGN。預設不勾選，可全選、清除或個別選擇。
 - 確認只註冊所選類型的 HKCU OpenWith 候選，不改 UserChoice/hash、不強制改預設。
 - Windows 預設應用程式仍由使用者選擇；顯示註冊成功不代表預設已變更。取消不套用。
 - 開發 Electron 模式禁止註冊；工作版路徑固定後不必每次更換候選路徑。

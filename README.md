@@ -6,6 +6,8 @@ Windows x64 portable 模型檢視器。開啟自己的模型，不拿範例取�
 
 保留 portable 資料夾完整內容，啟動 **3wa_3dviewer.exe**，點「開啟模型」或拖入檔案。支援 GLB 2.0、glTF 2.0 和標準 b3dm v1 封裝。本機開發預覽新增 OBJ（MTL／本地貼圖）與 STL（ASCII／binary）；FBX / STEP 尚未實作。
 
+附 CAD 工具的 Windows 版本可直接開啟 DWG 和 DGN，顯示線段、三角面與部分預覽提示。詳見 [CAD 預覽與工具配置](docs/CAD.md)。
+
 要雙擊檔案直接看：Windows 右鍵模型 → 開啟方式 → 選擇其他應用程式 → 瀏覽至本程式 exe → 選「一律」。程式不偷偷取代現有預設。可選執行同目錄 Register-OpenWith.ps1 加入 .glb/.gltf/.b3dm 候選；Unregister-OpenWith.ps1 可撤銷。搬動資料夾後需重新選擇 exe 路徑。
 
 命令列：`3wa_3dviewer.exe "D:\models\my model.glb"`。再次啟動會在既有視窗讀入新檔。
@@ -57,8 +59,8 @@ VRM 0.x / 1.0 support is available in this working tree. See [VRM notes](docs/VR
 
 | 格式 | 現在可開啟 | 完成度 | 驗證範圍／限制 |
 | --- | --- | --- | --- |
-| DGN | 否 | 未實作 | V7/V8 與引擎授權待評估 |
-| DWG | 否 | 未實作 | 版本、xref、字型、solid 與授權待評估 |
+| DGN | 有限 | 需 CAD 預覽工具 | 依可解析圖元顯示，外部參照及實體須另核對 |
+| DWG | 有限 | 需 CAD 預覽工具 | 依可解析圖元顯示，字型、標註及外部參照須另核對 |
 | IFC | 否 | 未實作 | 幾何、構件屬性與 WASM 整合待做 |
 | DXF | 否 | 未實作 | 先規劃 2D 圖元/圖層；不承諾 3D solid |
 | B3DM | 有限 | 部分實作，限定範圍已驗證 | 標準 v1 28-byte header/內嵌 GLB；歷史 smoke/樣本通過；無完整 tileset/地理定位/batch picking |

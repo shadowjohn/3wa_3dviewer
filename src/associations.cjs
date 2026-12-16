@@ -1,5 +1,5 @@
 const path=require('node:path');
-const FORMATS=Object.freeze(['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.ply','.dae']);
+const FORMATS=Object.freeze([...require('./core.cjs').SUPPORTED]);
 function planRegistration(values,exe){
  if(!Array.isArray(values)||!values.length||values.some(x=>!FORMATS.includes(x)))throw Error('請至少勾選一種目前支援的格式。');
  if(typeof exe!=='string'||!path.win32.isAbsolute(exe)||!/^[a-z]:\\/i.test(exe)||/["\r\n\0]/.test(exe)||path.win32.extname(exe).toLowerCase()!=='.exe')throw Error('請從本機 portable 執行檔設定關聯。');

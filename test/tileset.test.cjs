@@ -5,6 +5,14 @@ const doc=root=>({asset:{version:'1.1'},geometricError:1,root});
 async function fixture(t){const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tileset-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));return dir;}
 async function run(d,json){const file=path.join(d,'tileset.json'),b=Buffer.from(JSON.stringify(json));await fs.writeFile(file,b);return prepareTileset(file,b);}
 function glb(json={asset:{version:'2.0'}}){const raw=JSON.stringify(json),j=Buffer.from(raw.padEnd(Math.ceil(Buffer.byteLength(raw)/4)*4,' '));const b=Buffer.alloc(20+j.length);b.writeUInt32LE(0x46546c67);b.writeUInt32LE(2,4);b.writeUInt32LE(b.length,8);b.writeUInt32LE(j.length,12);b.writeUInt32LE(0x4e4f534a,16);j.copy(b,20);return b;}
+test('CAD tiles retain the local frame and warn about partial geometry without opening reports',async t=>{
+ const d=await fixture(t);await fs.writeFile(path.join(d,'a.glb'),glb());
+ const file=doc(tile({content:{uri:'a.glb'}}));file.asset.generator='ifc_to_3dtiles cad-tiles';
+ file.extras={zone:0,approximate_colors:true,partial_count:5};
+ const r=await run(d,file);
+ a.equal(r.cad,true);a.equal(r.partial,true);a.match(r.note,/分區 1.*1 個圖磚.*近似配色.*部分幾何 5.*未設定地理定位/);
+ file.root.content.uri='../outside.glb';await a.rejects(run(d,file),/Unsafe/);
+});
 test('tileset GLB tree and inherited refinement',async t=>{const d=await fixture(t);await fs.writeFile(path.join(d,'mesh.glb'),glb());const r=await run(d,doc(tile({refine:'ADD',children:[tile({content:{uri:'mesh.glb'}})]})));a.equal(r.root.children[0].refine,'ADD');a.equal(r.contents[0].kind,'glb');a.equal(r.root.children[0].contentId,0);a.ok(r.contents[0].data instanceof Uint8Array);});
 test('tileset nested root retains transforms and permits root-contained parent path',async t=>{const d=await fixture(t);await fs.mkdir(path.join(d,'nested'));await fs.writeFile(path.join(d,'mesh.glb'),glb());const transform=[1,0,0,0,0,1,0,0,0,0,1,0,4,5,6,1];await fs.writeFile(path.join(d,'nested','child.json'),JSON.stringify(doc(tile({transform,content:{uri:'../mesh.glb'}}))));const r=await run(d,doc(tile({content:{uri:'nested/child.json'}})));a.deepEqual(r.root.children[0].transform,transform);a.equal(r.root.children[0].contentId,0);});
 test('tileset rejects unsupported schema transforms and malformed GLB',async t=>{const d=await fixture(t);for(const root of [tile({boundingVolume:{region:[0,0,1,1,0,1]}}),tile({geometricError:-1}),tile({refine:'WHAT'}),tile({transform:Array(16).fill(1)}),tile({implicitTiling:{}}),tile({contents:[]})])await a.rejects(run(d,doc(root)));for(const j of [{asset:{version:'2'},root:tile(),geometricError:1},{...doc(tile()),extensionsRequired:['unknown']}])await a.rejects(run(d,j));await fs.writeFile(path.join(d,'bad.glb'),'bad');await a.rejects(run(d,doc(tile({content:{uri:'bad.glb'}}))));});
