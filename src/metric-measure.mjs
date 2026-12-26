@@ -1,0 +1,3 @@
+export function unitToMM(unit='millimeter'){const v={micron:.001,millimeter:1,centimeter:10,meter:1000,inch:25.4,foot:304.8}[unit];if(!Number.isFinite(v))throw Error('Unsupported 3MF unit: '+unit);return v;}
+export function metricGridStep(span){if(!Number.isFinite(span)||span<=0)throw Error('Invalid measurement span');const ideal=span/12,scale=10**Math.floor(Math.log10(ideal));return [1,2,5,10].map(n=>n*scale).reduce((a,b)=>Math.abs(a-ideal)<=Math.abs(b-ideal)?a:b);}
+export function measureDistance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}

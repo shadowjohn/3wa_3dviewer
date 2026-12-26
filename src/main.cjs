@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {glbArgument,validateGlb,unpackB3dm,embedGltf,vrmInfo,SUPPORTED,CAD_FORMATS}=require('./core.cjs');
 const {cadHelper,prepareCad}=require('./cad-preview.cjs');
 const {validateObj,validateStl}=require('./input-validation.cjs');
-const {validatePly}=require('./ply.cjs');
+const {validatePly}=require('./ply.cjs');const {prepareThreeMF,MAX:THREE_MF_LIMIT}=require('./three-mf.cjs');
 const {prepareObj}=require('./obj-assets.cjs');
 const {DISPLAY_VERSION,checkUpdates}=require('./version.cjs');
 const {FORMATS,registerSelected}=require('./associations.cjs');
@@ -30,14 +30,14 @@ function handle(name,fn){ipcMain.handle(name,(e,...args)=>{if(!trusted(e))throw 
 async function model(file){
  const request=++loadRequest;
  cadJob?.abort();
- if(typeof file!=='string'||!path.isAbsolute(file)||!(SUPPORTED.includes(path.extname(file).toLowerCase())||path.basename(file).toLowerCase()==='tileset.json'))throw Error('請選擇 GLB、glTF、b3dm、VRM、OBJ、STL、PLY、DAE、DWG、DGN 或 tileset.json。');
+ if(typeof file!=='string'||!path.isAbsolute(file)||!(SUPPORTED.includes(path.extname(file).toLowerCase())||path.basename(file).toLowerCase()==='tileset.json'))throw Error('請選擇 GLB、glTF、b3dm、VRM、OBJ、STL、3MF、PLY、DAE、DWG、DGN 或 tileset.json。');
  if(file.startsWith('\\\\')||file.startsWith('//'))throw Error('第一版僅讀取本機磁碟模型，請先複製網路分享檔案到本機。');
  const real=await fs.realpath(file);if(real.startsWith('\\\\')||real.startsWith('//'))throw Error('Network target is not permitted.');
  const stat=await fs.stat(file);if(!stat.isFile())throw Error('不是檔案。');if(stat.size>1024**3)throw Error('單檔上限為 1 GB，請先簡化模型。');
  if(['.obj','.stl','.ply'].includes(path.extname(file).toLowerCase())&&stat.size>256*1024**2)throw Error('Mesh preview limit: 256 MB.');if(path.extname(file).toLowerCase()==='.dae'&&stat.size>32*1024**2)throw Error('DAE preview limit: 32 MB.');
- if(path.extname(file).toLowerCase()==='.json'&&stat.size>8*1024**2)throw Error('Tileset JSON limit: 8 MB.');
+ if(path.extname(file).toLowerCase()==='.3mf'&&stat.size>THREE_MF_LIMIT)throw Error('3MF file limit: 64 MiB.');if(path.extname(file).toLowerCase()==='.json'&&stat.size>8*1024**2)throw Error('Tileset JSON limit: 8 MB.');
  const ext=path.extname(file).toLowerCase(),cad=CAD_FORMATS.includes(ext);
- let bytes=cad?null:await fs.readFile(file),json={},obj,dae,tileset,note='',kind='glb',status;
+ let bytes=cad?null:await fs.readFile(file),json={},obj,dae,tileset,threeMF,note='',kind='glb',status;
  if(cad){
   if(request!==loadRequest)return null;
   if(stat.size>256*1024**2)throw Error('CAD 預覽單檔上限為 256 MiB。');
@@ -57,13 +57,13 @@ async function model(file){
  else if(ext==='.ply'){const p=validatePly(bytes);kind='ply';note='PLY '+p.format+' · '+p.vertices+' vertices; mesh/points only, not Gaussian Splat.';}
  else if(ext==='.obj'){validateObj(bytes);obj=await prepareObj(file,bytes);kind='obj';note=obj.note;}
  else if(ext==='.stl'){validateStl(bytes);kind='stl';note='STL 不含標準貼圖/單位；以原始座標顯示。';}
- else if(ext==='.gltf'){const b=await embedGltf(file,bytes);bytes=b.bytes;json=b.json;kind='gltf';note='外部資源僅讀取模型所在目錄內的檔案。';}
+ else if(ext==='.3mf'){threeMF=prepareThreeMF(bytes);kind='3mf';note='3MF Core / mm; local print objects.';}else if(ext==='.gltf'){const b=await embedGltf(file,bytes);bytes=b.bytes;json=b.json;kind='gltf';note='外部資源僅讀取模型所在目錄內的檔案。';}
  else if(ext==='.b3dm'){const b=unpackB3dm(bytes);bytes=b.bytes;json=b.json;note=b.note;}
  else json=validateGlb(bytes);
  const avatar=vrmInfo(json);if(ext==='.vrm'&&!avatar)throw Error('VRM extension missing: this file is not a VRM avatar.');
  if(request!==loadRequest)return null;
  selected=file;loadedPath=real;win.setTitle(path.basename(file)+' · 3WA 3D Viewer');
- return {name:path.basename(file),size:tileset?.total||stat.size,kind,note,status,avatar,obj,dae,tileset,data:new Uint8Array(bytes),extensions:json.extensionsUsed||[]};
+ return {name:path.basename(file),size:tileset?.total||stat.size,kind,note,status,avatar,obj,dae,tileset,threeMF,data:new Uint8Array(bytes),extensions:json.extensionsUsed||[]};
 }
 handle('initial',()=>selected?model(path.resolve(selected)):null);
 handle('open',async()=>{

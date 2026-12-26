@@ -1,3 +1,4 @@
+import {parseThreeMF} from './three-mf-renderer.mjs';
 import {ColladaLoader} from 'three/addons/loaders/ColladaLoader.js';
 import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ export async function parseMesh(payload, manager=new THREE.LoadingManager()) {
  const ready=new Promise(resolve=>{manager.onLoad=resolve;});manager.onError=url=>{textureError=new Error('Unable to decode local texture.');};
  manager.itemStart('mesh-parse');
  try{
- if(payload.kind==='dae'){const result=new ColladaLoader(manager).parse(payload.dae.text,'');root=result.scene;}else if(payload.kind==='obj'){
+ if(payload.kind==='3mf'){root=parseThreeMF(payload,manager);}else if(payload.kind==='dae'){const result=new ColladaLoader(manager).parse(payload.dae.text,'');root=result.scene;}else if(payload.kind==='obj'){
   const loader=new OBJLoader(manager);const mtls=payload.obj.mtls||[];
   if(mtls.length){const m=new MTLLoader(manager).parse(mtls.map(x=>x.text).join('\n'),'');loader.setMaterials(m);}
   root=loader.parse(payload.obj.text);
