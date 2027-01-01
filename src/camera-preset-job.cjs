@@ -3,7 +3,7 @@ const {createReadStream} = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
-const {allowedFile} = require('./capture-policy.cjs');
+const {stageRenderable} = require('./blend-snapshot.cjs');
 const {presetPlan, presetRequest} = require('./camera-preset-policy.cjs');
 const {glbStaticBounds} = require('./camera-preset-bounds.cjs');
 const {directorJob} = require('./director-job.cjs');
@@ -12,33 +12,11 @@ const {encoder, run} = require('./turntable-job.cjs');
 const MAX_GLB_BYTES = 96 * 1024 ** 2;
 const MAX_MOVIE_BYTES = 200 * 1024 ** 2;
 
-// Bound the read even when a model is being edited during a request. Plan and
-// render from the same privately staged bytes and identify those bytes in the receipt.
-async function snapshot(file, target, signal) {
-    const source = await fs.open(file, 'r');
-    try {
-        const stat = await source.stat({bigint: true});
-        if (!stat.isFile() || stat.size < 20n || stat.size > BigInt(MAX_GLB_BYTES)) {
-            throw Error('Expected a local GLB of at most 96 MiB.');
-        }
-        const bytes = Buffer.alloc(Number(stat.size));
-        for (let offset = 0; offset < bytes.length;) {
-            signal?.throwIfAborted();
-            const {bytesRead} = await source.read(bytes, offset, bytes.length - offset, offset);
-            if (!bytesRead) throw Error('Model changed while preparing the recording.');
-            offset += bytesRead;
-        }
-        const current = await source.stat({bigint: true});
-        if (current.size !== stat.size || current.mtimeNs !== stat.mtimeNs || current.ctimeNs !== stat.ctimeNs) {
-            throw Error('Model changed while preparing the recording.');
-        }
-        const bounds = glbStaticBounds(bytes);
-        await fs.writeFile(target, bytes, {flag: 'wx'});
-        return {name: path.basename(file), sha256: createHash('sha256').update(bytes).digest('hex'),
-            bytes: bytes.length, bounds};
-    } finally {
-        await source.close();
-    }
+// Static bounds and render use the identical privately staged GLB bytes.
+async function snapshot(file,target,{roots,blendOptions,signal}) {
+    const {source,sha256,bytes,blend}=await stageRenderable(file,{target,roots,blendOptions,signal,maxBytes:MAX_GLB_BYTES});
+    const bounds=glbStaticBounds(bytes);
+    return {name:source.name,sha256,bytes:bytes.length,bounds,...(blend&&{blend})};
 }
 
 async function capture({stage, index, plan, point, electronPath, packaged, signal}) {
@@ -63,10 +41,9 @@ async function capture({stage, index, plan, point, electronPath, packaged, signa
     return {movie, surfaceVisible: result.surfaceVisible};
 }
 
-async function presetJob({args, roots, electronPath, packaged = false, signal}) {
+async function presetJob({args, roots, electronPath, packaged = false, signal, blendOptions={}}) {
     const request = presetRequest(args);
     const inputs = request.secondModelPath ? [request.modelPath, request.secondModelPath] : [request.modelPath];
-    const allowed = await Promise.all(inputs.map(file => allowedFile(file, roots, ['.glb'], MAX_GLB_BYTES)));
     signal?.throwIfAborted();
     const ffmpeg = await encoder();
     const stage = await fs.mkdtemp(path.join(os.tmpdir(), '3wa-viewer-preset-stage-'));
@@ -74,8 +51,13 @@ async function presetJob({args, roots, electronPath, packaged = false, signal}) 
     let keep = false;
     try {
         const models = [];
-        for (let index = 0; index < allowed.length; index++) {
-            models.push(await snapshot(allowed[index], path.join(stage, 'model-' + index + '.glb'), signal));
+        for (let index = 0; index < inputs.length; index++) {
+            const target=path.join(stage,'model-'+index+'.glb');
+            if(index===1&&inputs[1]===inputs[0]){
+                signal?.throwIfAborted();
+                await fs.copyFile(path.join(stage,'model-0.glb'),target,require('node:fs').constants.COPYFILE_EXCL);
+                models.push(models[0]);
+            }else models.push(await snapshot(inputs[index], target, {roots,blendOptions,signal}));
         }
         const plan = presetPlan(request, models.map(model => model.bounds));
         const panes = [];

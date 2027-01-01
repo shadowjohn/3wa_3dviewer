@@ -1,8 +1,10 @@
-# 3WA 3D Viewer — 20261129.001
+# 3WA 3D Viewer — 20270101.002
 
 Windows x64 portable 模型檢視器。開啟自己的模型，不拿範例取代失敗檔案，不上傳模型。
 
 ## 使用
+
+**Blender .blend 本機預覽（20270101.002 開發候選）**：拖曳原生檔案，已安裝的 Blender 背景轉 GLB；支援智慧快取、可選 Live Sync（Blender Ctrl+S 後保持攝影角度）、錄影、MCP 與導演 Web 匯出。完全不需要 Blender MCP，不會寫回原始檔案。請只使用可信 .blend，因背景程序不是完整 OS 安全沙箱。操作、限制與測試詳見 [Blender 開發文件](docs/BLEND.md)。尚未發布正式 Release。
 
 保留 portable 資料夾完整內容，啟動 **3wa_3dviewer.exe**，點「開啟模型」或拖入檔案。支援 GLB 2.0、glTF 2.0 和標準 b3dm v1 封裝。本機開發預覽新增 OBJ（MTL／本地貼圖）與 STL（ASCII／binary）；FBX / STEP 尚未實作。
 
@@ -30,7 +32,7 @@ Windows x64 portable 模型檢視器。開啟自己的模型，不拿範例取�
 
 ## 檢查更新
 
-介面顯示 **20261129.001**。「檢查更新」只有按下時才查詢本專案 GitHub Releases；可開啟官方版本頁，由使用者自行下載/解壓。沒有自動下載、安裝或背景更新。離線/限流/尚無 release 會明確提示，不影響模型檢視。
+介面顯示 **20270101.002**。「檢查更新」只有按下時才查詢本專案 GitHub Releases；可開啟官方版本頁，由使用者自行下載/解壓。沒有自動下載、安裝或背景更新。離線/限流/尚無 release 會明確提示，不影響模型檢視。
 
 ## 開發與發佈
 

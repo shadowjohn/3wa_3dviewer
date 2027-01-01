@@ -1,5 +1,16 @@
 # 變更紀錄
 
+## 20270101.002 (local preview)
+
+- Preserve static evaluated Geometry Nodes mesh and compatible skin/morph by skipping incompatible GN in the isolated in-memory preview. Actual Blender Vertex Color / evaluated GN regression added.
+
+## 20270101.001 (local preview)
+
+- Offline native Blender .blend conversion using installed Blender, immutable validated GLB cache, local settings and Open With candidate.
+- Optional Live Sync preserves the camera, orientation, display and compatible animation state; failed updates retain the prior scene.
+- Shared private GLB snapshots for MCP, Director, camera paths/presets, turntable recording and web export.
+- Packaged trusted exporter script, security boundaries, and reproducible Blender smoke tests. No release published.
+
 ## 未發布（開發版）
 
 - 3MF Core 本機載入，保留複數物件與排版、單位轉 mm；可開關真實格距／三軸外框尺規、兩點直線量距，PNG 截圖保留標記。

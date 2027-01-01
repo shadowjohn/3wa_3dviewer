@@ -1,6 +1,6 @@
 const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {spawn}=require('node:child_process'),{randomUUID}=require('node:crypto');
-const {allowedFile}=require('./capture-policy.cjs'),{options,encodeArgs,gifPaletteArgs,gifEncodeArgs}=require('./turntable-policy.cjs');
+const {stageRenderable,safeSourceName}=require('./blend-snapshot.cjs'),{options,encodeArgs,gifPaletteArgs,gifEncodeArgs}=require('./turntable-policy.cjs');
 const local=p=>path.isAbsolute(p)&&!p.startsWith('//')&&!p.startsWith('\\\\');
 async function encoder(){
  const name=process.platform==='win32'?'ffmpeg.exe':'ffmpeg';
@@ -43,14 +43,21 @@ async function publish(source,target,signal){
  }finally{if(owned)await fs.unlink(part).catch(()=>{});}
  return destination;
 }
-async function exportTurntable({modelPath,secondPath,roots,settings,signal,output,electronPath,packaged=false,onProgress=()=>{}}){
- const modelPaths=[];for(const file of secondPath?[modelPath,secondPath]:[modelPath])modelPaths.push(await allowedFile(file,roots,['.glb'],256*1024**2));
- const cfg=options(settings,modelPaths.length===2),ffmpeg=await encoder();
+async function exportTurntable({modelPath,secondPath,roots,settings,signal,output,electronPath,packaged=false,onProgress=()=>{},blendOptions={},sourceName,secondSourceName}){
+ const inputs=secondPath?[modelPath,secondPath]:[modelPath];
+ const cfg=options(settings,inputs.length===2),ffmpeg=await encoder();
  const fileName=(cfg.cameraPath?'camera-path.':'turntable.')+cfg.format;
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'3wa-viewer-turntable-')),job=path.join(dir,'job.json'),encoded=path.join(dir,fileName);
  let keep=false;
  try{
-  await fs.writeFile(job,JSON.stringify({turntable:{modelPaths,roots,settings}}),{flag:'wx'});
+  const modelPaths=[],modelSources=[];
+  for(let i=0;i<inputs.length;i++){
+   if(i===1&&inputs[1]===inputs[0]){modelPaths.push(modelPaths[0]);modelSources.push({...modelSources[0],name:secondSourceName?safeSourceName(secondSourceName,inputs[1]):modelSources[0].name});continue;}
+   const target=path.join(dir,'model-'+i+'.glb');
+   const {bytes,sha256,source,blend}=await stageRenderable(inputs[i],{target,roots,blendOptions,signal,sourceName:i===0?sourceName:secondSourceName});
+   modelPaths.push(target);modelSources.push({...source,sha256,glbBytes:bytes.length,...(blend&&{blend})});
+  }
+  await fs.writeFile(job,JSON.stringify({turntable:{modelPaths,roots:[dir],settings}}),{flag:'wx'});
   onProgress('render');
   try{await run(electronPath,packaged?['--viewer-capture-job',job]:[path.join(__dirname,'capture-main.cjs'),job],signal,180000);}catch(e){let report;try{report=JSON.parse(await fs.readFile(path.join(dir,'result.json'),'utf8'));}catch{}throw Error(report?.error||e.message);}
   const report=JSON.parse(await fs.readFile(path.join(dir,'result.json'),'utf8'));if(!report.ok||report.frameCount!==cfg.frameCount)throw Error(report.error||'Incomplete turntable rendering');
@@ -64,7 +71,7 @@ async function exportTurntable({modelPath,secondPath,roots,settings,signal,outpu
   const stat=await fs.stat(encoded);if(!stat.isFile()||stat.size<32||stat.size>200*1024**2)throw Error('Invalid '+cfg.format.toUpperCase()+' output size');
   const file=output?await publish(encoded,output,signal):encoded;
   if(!output){if(signal?.aborted)throw Error('Export cancelled');keep=true;}
-  return {file,bytes:stat.size,format:cfg.format,seconds:cfg.encodedSeconds,requestedSeconds:cfg.seconds,frameCount:cfg.frameCount,fps:cfg.fps,width:cfg.width,height:cfg.height,...(cfg.cameraPath?{motion:'camera-path',keyframeCount:cfg.cameraPath.length}:{axis:cfg.axis}),models:modelPaths.length,codec:cfg.format==='gif'?'gif':'h264',audio:false,...(cfg.format==='gif'?{loop:'infinite'}:{})};
+  return {file,bytes:stat.size,format:cfg.format,seconds:cfg.encodedSeconds,requestedSeconds:cfg.seconds,frameCount:cfg.frameCount,fps:cfg.fps,width:cfg.width,height:cfg.height,...(cfg.cameraPath?{motion:'camera-path',keyframeCount:cfg.cameraPath.length}:{axis:cfg.axis}),models:modelPaths.length,modelSources,codec:cfg.format==='gif'?'gif':'h264',audio:false,...(cfg.format==='gif'?{loop:'infinite'}:{})};
  }finally{
   if(keep){for(const name of await fs.readdir(dir).catch(()=>[]))if(name!==fileName)await fs.rm(path.join(dir,name),{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
   else await fs.rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});

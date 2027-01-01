@@ -1,7 +1,7 @@
 const path = require('node:path');
 const fs=require('node:fs/promises');
 const CAD_FORMATS=Object.freeze(['.dwg','.dgn']);
-const SUPPORTED=['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.3mf','.ply','.dae',...CAD_FORMATS];
+const SUPPORTED=['.glb','.gltf','.b3dm','.vrm','.obj','.stl','.3mf','.ply','.dae','.blend',...CAD_FORMATS];
 function glbArgument(args) { return args.find(a => !a.startsWith('--') && (SUPPORTED.includes(path.extname(a).toLowerCase())||path.basename(a).toLowerCase()==='tileset.json')); }
 function validateGlb(buffer) {
  if(buffer.length<20) throw Error('檔案太短，不是有效的 GLB。');

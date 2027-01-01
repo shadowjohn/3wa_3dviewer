@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
-const exe=process.argv[2]||require('electron');const packaged=process.argv.includes('--packaged');const folder=path.resolve('qa/fixtures'),output=path.resolve('qa');fs.mkdirSync(output,{recursive:true});
+const exe=process.argv[2]||require('electron');const packaged=process.argv.includes('--packaged');const folder=path.resolve('qa/fixtures'),outputArg=process.argv.find(a=>a.startsWith('--output=')),output=path.resolve(outputArg?outputArg.slice(9):'qa');if(outputArg&&fs.existsSync(output))throw Error('Use a new smoke output directory to retain earlier reports.');fs.mkdirSync(output,{recursive:true});
 const cases=[['plain.glb',true],['draco.glb',true],['meshopt.glb',true],['external.gltf',true],['sample.b3dm',true],['broken.glb',false],['unsupported.gltf',false]];
 if(fs.existsSync(path.join(folder,'ktx/AnisotropyBarnLamp.gltf')))cases.push(['ktx/AnisotropyBarnLamp.gltf',true]);
 if(fs.existsSync(path.join(folder,'ktx-lamp.glb')))cases.push(['ktx-lamp.glb',true]);

@@ -14,8 +14,10 @@ cp.execFileSync(process.execPath,[path.join(__dirname,'brand-exe.mjs'),path.join
 const app=path.join(out,'resources/app');fs.mkdirSync(app,{recursive:true});for(const f of ['src','web'])fs.cpSync(f,path.join(app,f),{recursive:true});
 fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:pkg.name,version:pkg.version,main:'src/packaged-entry.cjs',productName:'3wa_3dviewer'},null,2));
 fs.mkdirSync(path.join(app,'scripts'),{recursive:true});fs.copyFileSync('scripts/mcp-server.cjs',path.join(app,'scripts/mcp-server.cjs'));
+// The trusted script is a normal local file (not inside ASAR) so Blender can execute it.
+fs.mkdirSync(path.join(app,'scripts/blender'),{recursive:true});fs.copyFileSync('scripts/blender/export_glb.py',path.join(app,'scripts/blender/export_glb.py'));
 for(const f of ['README.md','LICENSE','Register-OpenWith.ps1','Unregister-OpenWith.ps1'])if(fs.existsSync(f))fs.copyFileSync(f,path.join(out,f));
-fs.mkdirSync(path.join(out,'docs'),{recursive:true});for(const f of ['VALIDATION.md','RELEASE.md','VRM.md','SETTINGS.md','TASKS.md','mcp-capture.md','REFERENCE-LAYERS.md','DIRECTOR.md'])if(fs.existsSync(path.join('docs',f)))fs.copyFileSync(path.join('docs',f),path.join(out,'docs',f));
+fs.mkdirSync(path.join(out,'docs'),{recursive:true});for(const f of ['VALIDATION.md','RELEASE.md','VRM.md','SETTINGS.md','TASKS.md','mcp-capture.md','REFERENCE-LAYERS.md','DIRECTOR.md','BLEND.md'])if(fs.existsSync(path.join('docs',f)))fs.copyFileSync(path.join('docs',f),path.join(out,'docs',f));
 fs.copyFileSync('docs/CAD.md',path.join(out,'docs/CAD.md'));
 if(includeCad){
  const dest=path.join(out,'resources/cad');
@@ -23,5 +25,5 @@ if(includeCad){
  fs.copyFileSync(cadExe,path.join(dest,path.basename(cadExe)));
  for(const file of ['MPL-2.0.txt','parasolid-core-MIT.txt','parasolid-core-Apache-2.0.txt'])fs.copyFileSync(path.join('docs',file),path.join(out,'docs',file));
 }
-if(preview)fs.writeFileSync(path.join(out,'PREVIEW.txt'),'Isolated '+(includeCad?'CAD':'reference-media')+' preview '+preview+'; MCP 0.3.0. No existing installation changed.');
+if(preview)fs.writeFileSync(path.join(out,'PREVIEW.txt'),'Isolated '+(includeCad?'CAD + Blender':'Blender / reference-media')+' preview '+preview+'; MCP 0.3.0. No existing installation changed.');
 console.log(out);

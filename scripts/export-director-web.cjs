@@ -1,6 +1,7 @@
 const fs=require('node:fs/promises'),path=require('node:path'),{parseArgs}=require('node:util');
-const {allowedFile}=require('../src/capture-policy.cjs'),{validateGlb}=require('../src/core.cjs');
+const {allowedFile}=require('../src/capture-policy.cjs');
 const {imageDimensions}=require('../src/image-dimensions.cjs'),{readScene}=require('../src/director-job.cjs');
+const {readRenderable}=require('../src/blend-snapshot.cjs');
 const {buildBrowserRuntime}=require('./build.cjs');
 const MB=1024**2;
 
@@ -23,7 +24,7 @@ function chapterInfo(chapter,duration){
  }
  return {label,seconds};
 }
-async function exportDirectorWeb({scenePath,destination,roots,coverPath,mp4Path,chapter}){
+async function exportDirectorWeb({scenePath,destination,roots,coverPath,mp4Path,chapter,blendOptions={}}){
  const {plan,models,definition}=await readScene(scenePath,roots);
  const manifest={version:1,cover:null,video:null,chapter:chapterInfo(chapter,plan.seconds)};
  if(!path.isAbsolute(destination)||/^\\\\|^\/\//.test(destination)||!path.basename(destination))throw Error('請指定本機輸出目錄。');
@@ -34,15 +35,16 @@ async function exportDirectorWeb({scenePath,destination,roots,coverPath,mp4Path,
  try{
   await fs.mkdir(path.join(staging,'assets'));
   let modelBytes=0;
-  const objects=[];
+  const objects=[],stagedAssets=new Map();
   for(let index=0;index<models.length;index++){
-   const bytes=await readApproved(models[index],roots,['.glb'],96*MB);
+   const existing=stagedAssets.get(models[index]);
+   if(existing){modelBytes+=existing.bytes;if(modelBytes>192*MB)throw Error('Director models exceed 192 MB total.');objects.push({...definition.objects[index],file:existing.file});continue;}
+   const {bytes}=await readRenderable(models[index],{roots,maxBytes:96*MB,blendOptions});
    modelBytes+=bytes.length;
    if(modelBytes>192*MB)throw Error('Director models exceed 192 MB total.');
-   validateGlb(bytes);
    const file=`assets/model-${index+1}.glb`;
    await fs.writeFile(path.join(staging,file),bytes);
-   objects.push({...definition.objects[index],file});
+   stagedAssets.set(models[index],{file,bytes:bytes.length});objects.push({...definition.objects[index],file});
   }
   if(coverPath!==undefined){
    const cover=await readApproved(coverPath,roots,['.png','.jpg','.jpeg'],16*MB);

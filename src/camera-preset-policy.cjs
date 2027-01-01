@@ -6,7 +6,7 @@ const PROFILES = ['overview-orbit', 'front-side-back', 'anchored-detail', 'same-
 const FORWARD = ['+Z', '-Z'];
 const VECTOR_SCHEMA = {type: 'array', minItems: 3, maxItems: 3, items: {type: 'number'}};
 const properties = {
-    modelPath: {type: 'string', minLength: 1, description: 'Absolute local GLB inside an allowed asset root.'},
+    modelPath: {type: 'string', minLength: 1, description: 'Absolute local GLB or BLEND inside an allowed asset root.'},
     purpose: {type: 'string', enum: PROFILES},
     forwardAxis: {type: 'string', enum: FORWARD, description: 'Documented model forward. Required for matching; an unknown front can only be shown geometrically.'},
     detail: {
@@ -18,7 +18,7 @@ const properties = {
             surfacePoint: {...VECTOR_SCHEMA, description: 'Optional known surface anchor in the same coordinates, for visibility review.'}
         }
     },
-    secondModelPath: {type: 'string', minLength: 1, description: 'Right-hand GLB for the before/after comparison.'},
+    secondModelPath: {type: 'string', minLength: 1, description: 'Right-hand GLB or BLEND for the before/after comparison.'},
     sharedCoordinates: {type: 'boolean', description: 'Confirm both assets share units, origin, forward and comparable static pose.'}
 };
 const presetTool = {

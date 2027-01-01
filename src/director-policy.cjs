@@ -80,7 +80,7 @@ function director(input){
  if(!Array.isArray(input.objects)||input.objects.length<1||input.objects.length>4)throw Error('Director supports 1 to 4 objects.');
  const ids=new Set();
  const objects=input.objects.map(o=>{
-  if(!keys(o,['id','file','position','rotation','pivot','spin','movement','animation'])||typeof o.id!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(o.id)||ids.has(o.id)||typeof o.file!=='string'||o.file.length>180||!/^[-\p{L}\p{N}_. ]+(?:\/[-\p{L}\p{N}_. ]+)*\.glb$/iu.test(o.file)||o.file.split('/').some(p=>p==='.'||p==='..'||p.endsWith('.')||p.endsWith(' ')))throw Error('Invalid ID or relative GLB location.');
+  if(!keys(o,['id','file','position','rotation','pivot','spin','movement','animation'])||typeof o.id!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(o.id)||ids.has(o.id)||typeof o.file!=='string'||o.file.length>180||!/^[-\p{L}\p{N}_. ]+(?:\/[-\p{L}\p{N}_. ]+)*\.(?:glb|blend)$/iu.test(o.file)||o.file.split('/').some(p=>p==='.'||p==='..'||p.endsWith('.')||p.endsWith(' ')))throw Error('Invalid ID or relative GLB/BLEND location.');
   ids.add(o.id);
   const position=vec(o.position,[0,0,0],100),rotation=vec(o.rotation,[0,0,0],360),pivot=vec(o.pivot,[0,0,0],100);
   let spin=null;
