@@ -1,6 +1,6 @@
 # Blender 原生檔案預覽（.blend）與 Live Sync
 
-本機開發候選版 20270101.002。Windows Portable 不附 Blender；現有本機 Blender 3.6 以上是相容性目標，實測版本及證據見下方。本功能不依賴 MCP Blender、也不必先開 Blender GUI。
+版本 20270101.002。Windows Portable 不附 Blender；現有本機 Blender 3.6 以上是相容性目標，實測版本及證據見下方。本功能不依賴 MCP Blender、也不必先開 Blender GUI。
 
 ## 使用方式
 
@@ -81,6 +81,6 @@ Windows 11、Blender 5.3.1、Electron WebGL、FFmpeg；Synthetic fixtures，不�
 - 封裝 Live Sync 完整 JSON、截圖、影片：`qa/blend-sync-whIj96/summary.json`、`sync-result.json.png`、`sync-result.json.mp4`，執行 `node scripts/test-blend-sync.cjs "<EXE>" --packaged --auto-detect`。
 - 封裝 MCP（Web export 仍走既有開發 CLI）：`qa/blend-capture-pAiIS1/result.json`；`node scripts/test-blend-capture.cjs --packaged "<Portable 資料夾>"`。實際 inspect 2284ms、capture 2981ms、turntable 3258ms、camera path 3375ms、director 3282ms、preset 4102ms（含實際渲染與編碼）。
 - 封裝可信任匯出腳本 SHA256：`03dca2d6eaae9879bea5757634faed0e525a2a3624db212f305cda3b2b8a4cb6`。
-- 以上皆合成 fixture，原模型 SHA 在 Viewer/MCP 工作中不變；只有測試程式指定的 Blender 存檔才改變測試檔。未使用使用者的 NSR/其他原始模型，未提交、push、合併、發表 Release。
+- 以上皆合成 fixture，原模型 SHA 在 Viewer/MCP 工作中不變；只有測試程式指定的 Blender 存檔才改變測試檔。未使用使用者的 NSR 或其他原始模型；這些驗收在正式發版前的隔離候選上執行。
 - .002 封裝版既有格式 Smoke：實際 12/12 案例符合預期（GLB、Draco、Meshopt、外部 glTF、b3dm、KTX2 glTF/GLB、Unicode GLB、VRM0/VRM1 正常；損毀 GLB 和未知必要擴充正確拒絕）。報告 `qa/blend-legacy-packaged-002-20270101/`。用 `node scripts/smoke.cjs "<EXE>" --packaged --output=qa/<新目錄>` 重跑。原 OBJ/STL/PLY/DAE/3MF/tileset/CAD 相關單元回歸也在 186 通過項目內。
 - 完成後唯讀檢查無本次 Viewer 專案背景 Blender 留存；清除新候選內僅本次 synthetic MCP fixture 的已核對快取，QA 原證據保留。

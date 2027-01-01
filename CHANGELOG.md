@@ -1,20 +1,14 @@
 # 變更紀錄
 
-## 20270101.002 (local preview)
+## 20270101.002
 
-- Preserve static evaluated Geometry Nodes mesh and compatible skin/morph by skipping incompatible GN in the isolated in-memory preview. Actual Blender Vertex Color / evaluated GN regression added.
-
-## 20270101.001 (local preview)
-
-- Offline native Blender .blend conversion using installed Blender, immutable validated GLB cache, local settings and Open With candidate.
-- Optional Live Sync preserves the camera, orientation, display and compatible animation state; failed updates retain the prior scene.
-- Shared private GLB snapshots for MCP, Director, camera paths/presets, turntable recording and web export.
-- Packaged trusted exporter script, security boundaries, and reproducible Blender smoke tests. No release published.
-
-## 未發布（開發版）
-
-- 3MF Core 本機載入，保留複數物件與排版、單位轉 mm；可開關真實格距／三軸外框尺規、兩點直線量距，PNG 截圖保留標記。
-- 既有 STL 不猜測實際單位。3MF 匯入限制、錯誤回饋及驗收見 README。
+- 新增本機 Blender 原生 .blend 預覽、背景 GLB 轉換與智慧快取，不需 Blender MCP。
+- Live Sync 存檔後更新模型並保留相機、方向、顯示及相容動畫；轉換失敗保留原畫面。
+- MCP、導演、Camera Path／Preset、旋轉錄影與 Web 匯出共用私人 GLB 快照，錄影中不更換模型。
+- 支援可轉換靜態 Geometry Nodes 網格、頂點色與法線；不相容的節點略過以保留骨架／Shape Keys。
+- 3MF Core 本機載入，保留複數物件與排版、單位轉 mm；可開關真實格距／三軸外框尺規、兩點直線量測，PNG 截圖保留標記。既有 STL 不猜測實際單位，3MF 匯入限制與驗收見 README。
+- Linux Headless 錄影架構及 DWG／DGN 選用 CAD 工具預覽。標準 Windows 發行包不附 CAD 工具、Blender 或 FFmpeg。
+- Blender 5.3.1 在 Windows 11 實測；詳見 docs/BLEND.md。只開啟可信 .blend；禁用 autoexec 不等於完整 OS 安全沙箱。
 
 ## 20261129.001
 

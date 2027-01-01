@@ -4,11 +4,11 @@ Windows x64 portable 模型檢視器。開啟自己的模型，不拿範例取�
 
 ## 使用
 
-**Blender .blend 本機預覽（20270101.002 開發候選）**：拖曳原生檔案，已安裝的 Blender 背景轉 GLB；支援智慧快取、可選 Live Sync（Blender Ctrl+S 後保持攝影角度）、錄影、MCP 與導演 Web 匯出。完全不需要 Blender MCP，不會寫回原始檔案。請只使用可信 .blend，因背景程序不是完整 OS 安全沙箱。操作、限制與測試詳見 [Blender 開發文件](docs/BLEND.md)。尚未發布正式 Release。
+**Blender .blend 本機預覽與 Live Sync（20270101.002）**：拖曳原生檔案，已安裝的 Blender 背景轉 GLB；支援智慧快取、可選 Live Sync（Blender Ctrl+S 後保持攝影角度）、錄影、MCP 與導演 Web 匯出。完全不需要 Blender MCP，不會寫回原始檔案。請只使用可信 .blend，因背景程序不是完整 OS 安全沙箱。操作、限制與測試詳見 [Blender 開發文件](docs/BLEND.md)。Windows x64 下載見 [GitHub Releases](https://github.com/shadowjohn/3wa_3dviewer/releases)。
 
 保留 portable 資料夾完整內容，啟動 **3wa_3dviewer.exe**，點「開啟模型」或拖入檔案。支援 GLB 2.0、glTF 2.0 和標準 b3dm v1 封裝。本機開發預覽新增 OBJ（MTL／本地貼圖）與 STL（ASCII／binary）；FBX / STEP 尚未實作。
 
-本機開發版新增 **3MF Core** 檔案（單一內嵌 model、基本網格／元件／排版、基礎色彩；不含其他 3MF 擴充或多模型檔）。可由開啟模型、拖放、命令列及選擇性檔案關聯載入。3MF 依宣告單位轉為 mm，Z-up 轉為 Y-up，保留列印排版與物件名稱。右上角可開關 mm 尺規（格距固定實際 mm、三軸外框標註）及點選兩個表面量直線距離，Esc 取消，清除重置。STL 原格式沒有單位，仍以原始座標顯示，不自動假設 mm。ZIP 壓縮及解壓總量上限 64 MiB、256 項、2 百萬三角面；拒絕外部資源、路徑跳脫、XML DTD 及不支援的擴充。這是模型幾何量測，並非實物校驗或切片驗證。既有導演與旋轉錄影仍須 GLB，3MF 工程擺拍錄影是後續擴充。
+新增 **3MF Core** 檔案（單一內嵌 model、基本網格／元件／排版、基礎色彩；不含其他 3MF 擴充或多模型檔）。可由開啟模型、拖放、命令列及選擇性檔案關聯載入。3MF 依宣告單位轉為 mm，Z-up 轉為 Y-up，保留列印排版與物件名稱。右上角可開關 mm 尺規（格距固定實際 mm、三軸外框標註）及點選兩個表面量直線距離，Esc 取消，清除重置。STL 原格式沒有單位，仍以原始座標顯示，不自動假設 mm。ZIP 壓縮及解壓總量上限 64 MiB、256 項、2 百萬三角面；拒絕外部資源、路徑跳脫、XML DTD 及不支援的擴充。這是模型幾何量測，並非實物校驗或切片驗證。3MF 工程擺拍錄影是後續擴充；目前導演與旋轉錄影可接受 GLB 或 .blend。
 
 附 CAD 工具的 Windows 版本可直接開啟 DWG 和 DGN，顯示線段、三角面與部分預覽提示。詳見 [CAD 預覽與工具配置](docs/CAD.md)。
 
@@ -50,11 +50,11 @@ Electron sandbox / contextIsolation 開啟，renderer 無 Node 權限、模型�
 
 原 repository LICENSE 保留。Electron、Three.js、Draco/Basis 的授權檔隨 package 保留。測試與相容性證據見 docs/VALIDATION.md。
 
-## VRM local preview
+## VRM 0.x / 1.0
 
-VRM 0.x / 1.0 support is available in this working tree. See [VRM notes](docs/VRM.md) for scope, samples, and local preview packaging. This change has not been published.
+VRM 0.x / 1.0 support is available. See [VRM notes](docs/VRM.md) for scope and samples; packaged smoke tests cover VRM0 and VRM1.
 
-## 格式支援與完成度（2026-11-12 盤點）
+## 格式支援與完成度（2026-11-12 歷史盤點，非本版完整功能表）
 
 本機設定預覽新增「設定 → 檔案關聯」與「關於」（版本、作者、阿寶、檢查更新）。勾選/全選只註冊 Open With 候選，Windows 預設仍需在系統介面選擇，詳見 [SETTINGS.md](docs/SETTINGS.md)。尚未發布。
 
